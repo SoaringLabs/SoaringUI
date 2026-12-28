@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Geometric SVG primitives matching SoaringUI's Lua vector drawing system (Drawing.lua).
+ * Geometric SVG primitives matching SoaringUI's Lua vector drawing system (Icon.lua).
  * Replaces raw Unicode symbols so every glyph sits dead-center across all OS/font stacks.
  */
 

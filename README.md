@@ -23,9 +23,34 @@ python3 scripts/build.py --runtime-only
 python3 scripts/embed.py examples/SoaringStarter
 ```
 
-Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-0.1.0.zip --output MyAddon.zip`.
+Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-0.2.0.zip --output MyAddon.zip`.
 
 The packager targets a clean, single-TOC addon directory. It includes TOC, Lua, XML, supported game media and licenses. It adds Libs/SoaringUI only inside the output ZIP. Each addon ships its own private copy. This reduces duplicated source maintenance, not installed size. Existing custom release pipelines can instead use manual embedding.
+
+## Build only the components you use
+
+Save [this example](examples/configs/Minimal.json) as `SoaringUI.json` in the addon. Match the checkout's `VERSION` exactly. Use case-sensitive constructor names without `create`. For `getTooltip()`, request `Tooltip`.
+
+```json
+{
+  "version": "0.2.0",
+  "components": ["Button", "Dialog"],
+  "icons": ["refresh"]
+}
+```
+
+This adds Surface, Text and Icon automatically. List everything your own code uses, including dynamic choices and controls inside copied examples. The builder reads the manifest only. It always includes core helpers, drawing primitives, tokens and motion.
+
+```sh
+python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom/MyAddon.zip
+python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
+```
+
+Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-0.2.0.zip`. Full builds and Gallery keep their existing paths.
+
+- `icons` is optional. List external textures by key — `refresh`, `usersThree`, `gearSix`, `xRegular`, `plus`, `user`. Geometric icons such as `check`, `close` and `search` need no file. Header includes settings and logo textures. Logo and MinimapButton include the default logo.
+- [The module registry](scripts/components.py) lists all components. Names starting with an underscore are private. [The RallyCall example](examples/configs/RallyCall.json) includes Dialog and the controls used by the legacy recipes. It leaves host artwork and legacy wrappers to the addon.
+- Run `python3 tests/integration/selective.py` after a full runtime build to check every constructor and the custom ZIP workflow with Lua 5.1.
 
 ## Manual embedding
 

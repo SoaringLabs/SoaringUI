@@ -144,8 +144,22 @@ for (const entry of catalog) {
 }
 
 // Verify all 3 guide pages
+const version = fs.readFileSync('../VERSION', 'utf8').trim()
 const start = verify('/start', '<h1>接入指南')
 assert(start.includes('/suistart') && start.includes('SoaringUI.lock'))
+const configMatch = start.match(/<span>MyAddon\/SoaringUI\.json<\/span>[\s\S]*?<pre>([\s\S]*?)<\/pre>/)
+assert(configMatch, '/start missing MyAddon/SoaringUI.json example')
+const configJson = JSON.parse(configMatch[1].replaceAll('&quot;', '"'))
+assert.deepEqual(configJson, { version, components: ['Window', 'Header', 'Input'] })
+assert(start.includes('dist/SoaringUIGallery-' + version + '.zip'), '/start missing Gallery ZIP version')
+for (const cmd of [
+  'python3 scripts/build.py --runtime-only',
+  'python3 scripts/embed.py examples/SoaringStarter',
+  'python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom/MyAddon.zip',
+  'python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin',
+]) {
+  assert(start.includes(cmd), '/start missing command: ' + cmd)
+}
 const foundation = verify('/foundation', '<h1>设计规范')
 assert(foundation.includes('区分展示站样式与游戏内主题') && foundation.includes('动效引擎曲线'))
 const showcase = verify('/showcase', '<h1>插件案例')

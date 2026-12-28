@@ -2,7 +2,7 @@
 
 SoaringUI 是内嵌在魔兽世界插件中的 Lua UI 组件库，面向无限服 16001。[官网](https://wow-ui.soaring-labs.com/)仅用于查阅文档、预览控件和复制 Lua 示例，不提供 Web 组件包。
 
-当前为 0.1.0，继承集结号的暖炭黑、古铜金、细边框和短动效。运行时代码使用 Lua 5.1，每个插件独立持有组件实例、动画和 Tooltip。
+当前为 0.2.0，继承集结号的暖炭黑、古铜金、细边框和短动效。运行时代码使用 Lua 5.1，每个插件独立持有组件实例、动画和 Tooltip。
 
 ## Next.js 网站
 
@@ -43,7 +43,32 @@ python3 scripts/embed.py ../MyAddon --pin
 python3 scripts/embed.py ../MyAddon
 ```
 
-将锁文件纳入插件版本管理。归档对应的运行库 ZIP 即可在其他目录独立使用打包脚本，例如 `python3 embed.py MyAddon --library SoaringUI-0.1.0.zip --output MyAddon.zip`。锁文件校验版本和文件内容，不自动下载依赖。打包只包含插件目录中的 TOC、Lua、XML、TGA、BLP、OGG、MP3、WAV、TTF、OTF 和许可证。使用单 TOC 的干净插件目录，复杂发布流程可在暂存目录解压运行库并自行配置媒体路径。原有 RallyCall 和 LootBook 使用各自的旧适配流程。
+将锁文件纳入插件版本管理。归档对应的运行库 ZIP 即可在其他目录独立使用打包脚本，例如 `python3 embed.py MyAddon --library SoaringUI-0.2.0.zip --output MyAddon.zip`。锁文件校验版本和文件内容，不自动下载依赖。打包只包含插件目录中的 TOC、Lua、XML、TGA、BLP、OGG、MP3、WAV、TTF、OTF 和许可证。使用单 TOC 的干净插件目录，复杂发布流程可在暂存目录解压运行库并自行配置媒体路径。原有 RallyCall 和 LootBook 使用各自的旧适配流程。
+
+## 按需引入
+
+把[最小配置](examples/configs/Minimal.json)保存到插件目录的 `SoaringUI.json`。版本必须与当前仓库的 `VERSION` 一致。组件名区分大小写，去掉构造函数的 `create` 前缀即可，使用 `getTooltip()` 时填写 `Tooltip`。
+
+```json
+{
+  "version": "0.2.0",
+  "components": ["Button", "Dialog"],
+  "icons": ["refresh"]
+}
+```
+
+上例会自动补齐 Surface、Text 和 Icon。构建器只读取配置，请显式列出业务代码直接使用的组件，包括动态选择的控件和复制示例中的子控件。基础工具、绘图原语、设计参数和动画引擎始终保留。
+
+```sh
+python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom/MyAddon.zip
+python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
+```
+
+首次确认后提交配置和 `SoaringUI.lock`。日常重复执行两条命令，去掉 `--pin`，保留 `--library`。升级或调整组件后，先检查产物差异，再重新锁定。省略 `--output` 时，按需包写入 `dist/custom/SoaringUI-0.2.0.zip`。全量库和 Gallery 的输出路径保持不变。
+
+- `icons` 可省略。只需声明实际使用的纹理名，可选 `refresh`、`usersThree`、`gearSix`、`xRegular`、`plus`、`user`。几何图标如 `check`、`close`、`search` 无需声明。Header 自动携带设置图标和默认 Logo，Logo 与 MinimapButton 也会带入默认 Logo。
+- [模块表](scripts/components.py)列出了可选组件，下划线开头的是内部模块。[RallyCall 参考配置](examples/configs/RallyCall.json)包含 Dialog 和旧接口兼容示例所需的控件。宿主自己的 Logo 和兼容代码仍由插件提供。
+- 完成全量运行库构建后，使用 Lua 5.1 运行 `python3 tests/integration/selective.py`，逐个检查组件以及按需打包流程。
 
 ## 手动接入
 
@@ -114,7 +139,7 @@ local filter = UI.createCheckbox(UIParent, {
 - `UI.createPopover(parent, {anchor=button, w=180, h=80})` 提供基础浮层。可改用 `atCursor=true` 跟随打开时的光标位置，或用 x、y 指定坐标。调用 Open、Close、IsOpen 或 SetOpen(open, instant)。宿主自行控制关闭时可传 `closeOnOutside=false` 或 `closeOnEscape=false`。
 - Toast 用 Notify(text)。Tooltip 从 getTooltip() 获取，Begin、AddTitle、AddLine、Finish 后在离开时 HideFor(owner)。原 createStatusBadge 改用纹理和 Text 组合，插件案例页给出了五种配色和空文本隐藏逻辑。
 - 魔兽专属项使用正整数物品 ID、英文职业常量、TANK / HEALER / DAMAGER 和铜币整数。ItemIcon 使用客户端物品缓存和原生提示，修饰键点击交给客户端。宿主负责业务动作、语言、事件权限和持久化。
-- 默认图标来自 assets，几何图形在 Drawing.lua 绘制。站点展示网页等效控件，职业、物品、职责及小地图图标使用示意，无法执行游戏 API。
+- 默认图标来自 assets，几何图形在 Icon.lua 绘制。站点展示网页等效控件，职业、物品、职责及小地图图标使用示意，无法执行游戏 API。
 
 ## 动效
 
