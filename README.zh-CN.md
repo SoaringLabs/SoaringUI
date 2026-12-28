@@ -14,7 +14,7 @@ npm test
 npm start -- --hostname 127.0.0.1 --port 4173
 ```
 
-浏览器打开 http://127.0.0.1:4173/ 。首页 `/` 提供总览与全部分类入口，每个控件有独立路径，例如 /components/button、/components/search-box。接入指南、设计规范和插件案例分别位于 /start、/foundation 和 /showcase。旧的 /#Button 等链接仍可打开。
+浏览器打开 http://127.0.0.1:4173/ 。首页 `/` 提供总览与全部分类入口，每个控件有独立路径，例如 /components/button、/components/input。接入指南、设计规范和插件案例分别位于 /start、/foundation 和 /showcase。旧的 /#Button 等链接仍可打开。
 
 Vercel 部署时导入 SoaringUI 仓库，Root Directory 选 `website`，允许构建时访问目录外的 `VERSION` 和 `src/tokens/theme.json`，Framework Preset 选 Next.js，构建命令为 `npm run build`，输出目录保持框架默认值。站点构建无需 Python、Lua、游戏资源目录或环境变量。不要把 dist 目录作为网站发布目录。开发期快速抽样页 `dist/Sampler.html` 可在仓库根目录通过 `python3 scripts/preview.py` 生成。下文的 Python 和 Lua 命令均在仓库根目录执行。
 
@@ -55,14 +55,19 @@ python3 scripts/embed.py ../MyAddon
 local _, ns = ...
 local UI = ns.SoaringUI
 local win = UI.createWindow(UIParent, {
-    name="DemoBrowseWindow", title="活动列表", w=500, h=320,
+    name="DemoBrowseWindow", w=500, h=320,
 })
-local toolbar = UI.createToolbar(win.body, { x=0, y=0, w=498, h=44 })
-local list = UI.createListView(win.body, { x=12, y=56, w=474, h=196 })
+local header = UI.createHeader(win.body, {
+    title="活动列表", onClose=function() win:Close() end,
+})
+win:BindDrag(header)
+local toolbar = UI.createBar(win.body, { y=header:GetHeight(), h=44, leftWidth=238 })
+local list = UI.createListView(win.body, { x=12, y=header:GetHeight()+56, w=474, h=196 })
 local items = { "黑石深渊", "通灵学院", "斯坦索姆" }
 list:SetItems(items)
-UI.createSearchBox(toolbar, {
-    x=10, y=8, h=28, placeholder="搜索活动…",
+UI.createInput(toolbar.left, {
+    icon="search", clearable=true, maxLetters=64,
+    x=0, y=8, h=28, placeholder="搜索活动…",
     onChange=function(query)
         local matches = {}
         for _,name in ipairs(items) do
@@ -73,14 +78,41 @@ UI.createSearchBox(toolbar, {
 })
 ```
 
+## 基础控件与迁移
+
+- `/sui Text` 展示文字样式、字号和对齐。`/sui Icon` 展示图标，名称是 `UI.createIcon(parent, "gearSix", opts)` 的第二个参数，网站图标库可直接选取。
+- 图标按钮使用 `UI.createButton(parent, {icon="refresh", iconOnly=true, w=28, h=28})`。去掉 iconOnly 并设置 label 即可显示图文按钮。
+- 将旧 `createToggleChip` 换成 `createCheckbox` 的 chip 外观。将初始状态放入 value，使用 GetValue 和 SetValue。不要在回调里再次反转选中状态。
+- 设置面板与空状态移至「插件案例」，使用 Surface、Switch、Text 和 addDivider 组合。原有 `createSettingsPanel` 调用需自行迁移。
+- 仍在使用旧搜索框、筛选标签、状态标记或动态空状态的插件，可以把[临时兼容示例](examples/recipes/LegacyControls.lua)放入插件并在 SoaringUI.lua 之后、业务代码之前加载。它不包含在运行库中。隔离集成测试会为仍使用旧接口的 RallyCall 副本加载该文件。
+
+```lua
+local _, ns = ...
+local UI = ns.SoaringUI
+local onlyOpen = true
+local filter = UI.createCheckbox(UIParent, {
+    x=16, y=16, variant="chip", label="只看未满", value=onlyOpen,
+    onChange=function(value) onlyOpen=value end,
+})
+```
+
+## 输入与选择
+
+- `createSearchBox` 已并入 `createInput`。保留旧搜索框外观和输入限制时传入 `w=238, h=26, icon="search", clearable=true, maxLetters=64`。图标和清除按钮可独立使用。设置 `fontSize` 调整字号，回车触发 `onSubmit(text)`，Esc 失焦后调用 `onEscape(edit)`。
+- Input 和 TextArea 都支持 `GetValue()`、`SetValue(text, silent)`、`SetFocus()` 和 `ClearFocus()`。通过 `.edit` 访问原生编辑框。TextArea 仍直接返回 EditBox，兼容原有 `GetText()` 和 `SetText()`。
+- Dropdown 在 `items` 单选列表和 `buildContent(content, trigger)` 自定义内容之间二选一。后者需要指定正数 `menuHeight`，可传 `menuWidth`。回调仅执行一次，插件管理选中状态，通过 `trigger:SetValue(text)` 更新文案，用 `trigger.menu:SetOpen(false)` 收起。网站 Dropdown 页面提供多选示例。
+- 只需要触发按钮时使用 `UI.createSelectTrigger(parent, opts)`。通过 `onClick` 和 `onClear` 处理点击与清空，自行管理弹层并同步 `SetOpen` 和 `SetOpenProgress`。
+
 ## 接口约定
 
 - 使用 UI.createX(parent, options) 创建一次，后续调用实例方法。x 向右、y 向下，通常相对父级左上角。窗口以中心定位。使用游戏 UI 单位，物理像素受有效缩放影响。
 - Button 用 label、variant、icon、onClick。SetLabel 修改文本，SetState 设视觉状态，SetControlEnabled 控制输入，两者独立。图标按钮使用 iconOnly。关闭单个按钮悬停淡入可设 animate=false。
-- Input、SearchBox、Checkbox、Switch、Slider 支持 GetValue、SetValue(value, silent)。silent=true 不回调。TextArea 返回 EditBox，multiline=true 保留换行，默认兼容集结号单条聊天文本。ToggleChip 用 GetChecked / SetChecked。
-- Tabs 用 Select(index, snap)，Dropdown 和 Sidebar 用 Select(index, silent)。索引从 1 开始。Dropdown 读取 GetValue，清空用 Select(nil)。基础 createSlidingSegments 需要调用方选择初始项并处理 onSelect。
+- Input、TextArea、Checkbox、Switch、Slider 支持 GetValue、SetValue(value, silent)。silent=true 不回调。TextArea 返回 EditBox，multiline=true 保留换行，默认兼容集结号单条聊天文本。筛选标签使用 Checkbox 的 `variant="chip"`，点击自动切换，直接读取 onChange 返回的布尔值。
+- Tabs 用 Select(index, snap)，Dropdown 和 Sidebar 用 Select(index, silent)。索引从 1 开始。单选 Dropdown 读取 GetValue，清空用 Select(nil)。基础 createSlidingSegments 需要调用方选择初始项并处理 onSelect。
 - ListView 用 SetItems 和 ScrollTo，onSelect(item, index) 接收当前记录。Table 接收二维数组和 columns，同一列应为同类可比较值，Sort(index) 切换方向。表格、列表按行复用。复杂多列布局可直接使用 createScrollArea 的 child 和 SetContentHeight。
-- Dialog 用 Open / Close，onConfirm 执行确认动作。Toast 用 Notify(text)。StatusBadge 用 SetStatus(text, tone)。EmptyState 先 SetMessage 再 Show。Tooltip 从 getTooltip() 获取，Begin、AddTitle、AddLine、Finish 后在离开时 HideFor(owner)。
+- `UI.createDialog(parent, {w=420, h=280, padding=12})` 的遮罩覆盖父级。把标题、正文和按钮放进 `dialog.body`，调用 `dialog:Open()` 显示。旧版 onConfirm 逻辑移到按钮回调中，仅在 `dialog:Close()` 返回 true 时执行。非战斗状态默认支持 Esc，可传 `closeOnEscape=false` 禁用。点击遮罩关闭需设置 `closeOnBackdrop=true`。
+- `UI.createPopover(parent, {anchor=button, w=180, h=80})` 提供基础浮层。可改用 `atCursor=true` 跟随打开时的光标位置，或用 x、y 指定坐标。调用 Open、Close、IsOpen 或 SetOpen(open, instant)。宿主自行控制关闭时可传 `closeOnOutside=false` 或 `closeOnEscape=false`。
+- Toast 用 Notify(text)。Tooltip 从 getTooltip() 获取，Begin、AddTitle、AddLine、Finish 后在离开时 HideFor(owner)。原 createStatusBadge 改用纹理和 Text 组合，插件案例页给出了五种配色和空文本隐藏逻辑。
 - 魔兽专属项使用正整数物品 ID、英文职业常量、TANK / HEALER / DAMAGER 和铜币整数。ItemIcon 使用客户端物品缓存和原生提示，修饰键点击交给客户端。宿主负责业务动作、语言、事件权限和持久化。
 - 默认图标来自 assets，几何图形在 Drawing.lua 绘制。站点展示网页等效控件，职业、物品、职责及小地图图标使用示意，无法执行游戏 API。
 
@@ -99,7 +131,7 @@ UI.createSearchBox(toolbar, {
 - `createSlider` 拖动时立即跟手，`SetValue(v)` 同步移动填充和滑块。`SetValue(v, true)` 立即定位且不触发回调。
 - `createListView` 的 `Select(i, silent)` 保存选中行，传入 nil 清空。`SetItems(items, selected)` 可指定初始行。表格排序时按记录对象保持选择。
 - 常规居中按钮默认整体下压 1 个 UI 单位，点击区域固定。传入 `pressFeedback=false` 关闭。自定义按下事件和左对齐按钮可传入 `pressFeedback=true` 开启，刷新图标可传入 `pulseOnClick=true` 试播旋转。实际请求由宿主使用 `SetState("busy")` 和 `SetState("default")` 控制。
-- `createRoleIcon` 和 `createClassIcon` 默认返回纹理。传入 `interactive=true` 时返回按钮，原生纹理在 `.icon`。给 `createLoading` 传入同一选项可点击暂停，也可以用 `SetBusy(active, instant)` 控制。
+- `createRoleIcon` 和 `createClassIcon` 默认返回纹理。传入 `interactive=true` 时返回按钮，原生纹理在 `.icon`。原 createLoading 改用 `UI.createIcon(parent, "refresh", {size=18, color="accent"})`，调用 `icon:SetBusy(true)` 开始旋转，`icon:SetBusy(false)` 平滑停止。需要点击时用 Button。
 - `tip:Begin(owner, {animate=true})` 开启可反向的提示框动效。参见[逐项对照表](tests/parity.zh-CN.md)了解测试覆盖和客户端差异。
 
 ## 维护和升级
@@ -123,44 +155,57 @@ UI.createSearchBox(toolbar, {
 | 命令 | 默认验收项 |
 | --- | --- |
 | `/sui Button` | 112 × 28，主按钮常态、悬停和离开 |
-| `/sui SearchBox` | 238 × 26，输入、清空和失焦 |
+| `/sui Input` | 238 × 26，输入、清空和失焦 |
 | `/sui Tabs` | 268 × 28，第三项滑块左边缘位于 178 |
 | `/sui Dropdown` | 180 × 28，四项菜单 180 × 112，选择治疗后关闭 |
 | `/sui Tooltip` | 悬停显示，默认最小宽 180，离开隐藏 |
 | `/sui Toast` | 200 × 36，文字垂直居中，连续提示时重置停留时间 |
-| `/sui Dialog` | 卡片 312 × 136，取消、重开、确认 |
+| `/sui Dialog` | 卡片 312 × 136，检查关闭按钮、遮罩、Esc 和重开。确认框见浮层与提示页 |
 
 这里列出的是默认设计值。Lua 模拟测试检查尺寸和行为，网页检查使用 CSS 像素。真正的游戏物理像素取决于客户端缩放。不要将演示数据或网页测试图用作游戏验收图。
 
-## 组合窗口与独立布局组件
+## 自定义布局
 
-小型提示、浮条或自定义窗口可以直接使用 `createHeader`、`createToolbar`、`createFooter`、`createPanel`、`createSection` 和 `createDivider`。原有 `createWindow` 继续提供标题栏和 `body`。需要自动分配空间时使用 `createAppWindow`，未声明的区域不占位。网页的「仅窗口骨架」可以直接复制当前配置。
+`createWindow` 提供窗口层级、屏幕边界限制和显隐动效。`win.body` 默认只留四周 1 个单位的内边距，设置 `padding=0` 可铺满窗口。调用 `win:BindDrag(win.body)` 可拖动空白区域。
+
+升级旧窗口时，将 `title` 移到独立的 `createHeader`，用 `onClose` 调用 `win:Close()`，再用 `win:BindDrag(header)` 绑定拖动。其他控件需要自行留出标题栏高度。可参考[入门插件](examples/SoaringStarter/Main.lua)。
+
+只需要基础容器时，用 `createSurface`。下面的示例把标题栏放在左侧导航的右边，导航占满窗口高度。插件负责定位、显隐和尺寸变化，也可以自行绑定拖动操作。
 
 ```lua
 local _, ns = ...
 local UI = ns.SoaringUI
-local app = UI.createAppWindow(UIParent, {
-    name="MyBrowseFrame", w=760, h=430,
-    order={"header","footer","sidebar","toolbar","detail"},
-    header={logo=true, title="活动手册", leftWidth=144, rightWidth=96},
-    sidebar={width=120, items={"活动","收藏"}},
-    toolbar={leftWidth=200},
-    footer={rightText="v1.0"},
-    docks={detail={edge="right", width=160}},
+local frame = UI.createSurface(UIParent, {
+    w=480, h=240, bg="bgFrame", border="borderFrame",
 })
-UI.createSearchBox(app.toolbar.left, {x=0,y=7,w=192,h=26,placeholder="搜索…"})
-UI.createText(app.regions.detail, {x=8,y=8,w=144,h=24,text="队伍详情"})
-app.footer:SetLeftText("共 8 项")
-app.sidebar:SetOnChange(function(i, label)
-    app.footer:SetLeftText(label)
-end)
-local view = CreateFrame("Frame", nil, app.content)
-view:SetAllPoints(app.content)
--- 按需调用 app:SetRegionShown("detail", false)
+frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+local header = UI.createHeader(frame, {
+    x=121, y=1, w=358, title="活动手册", subtitle="活动",
+    onClose=function() frame:Hide() end,
+})
+local sidebar = UI.createSidebar(frame, {
+    x=1, y=1, w=120, items={"活动", "收藏"}, value=1,
+    onChange=function(i, label) header.subtitle:SetText(label) end,
+})
+sidebar:SetHeight(frame:GetHeight()-2)
 ```
 
-- `order` 按顺序从剩余空间的边缘划出区域。将 toolbar 放到 sidebar 前就能得到通栏工具栏。自定义区域必须写入 order，并指定 edge 和尺寸。左右用 width，上下用 height。业务内容放入 `app.content`。
-- 标题栏、工具栏和页脚均暴露 `left`、`center`、`right`。通过 leftWidth、rightWidth 为控件预留宽度，中间区域占用余量。标题栏支持 logo 纹理、subtitle、onSettings、onClose 和 close=false。无标题栏时由宿主提供拖动和关闭入口。
-- 隐藏和恢复已创建的区域使用 `SetRegionShown`。窗口尺寸变化后重新分配空间，宿主固定尺寸的子控件需用锚点或 `onLayout(app,w,h)` 适配。为侧栏每项预留 30 高度，避免在过小窗口中堆放过多控件。
-- `createPanel`、`createSection` 的内容放在 `content`。独立分隔线用 `createDivider`，垂直线指定 `vertical=true`。贴在已有容器上的分隔线仍可用 `addDivider`。
-- 浏览器在 `/components/app-window` 调整布局。游戏内用 `/sui AppWindow`、`/sui StandardWindow`、`/sui SidebarWindow`、`/sui DataWindow`、`/sui SettingsWindow` 查看默认示例。网页里的参数编辑器不会远程修改游戏。
+布局包含 Surface、Window、Bar 和 Header。Tabs 和 Sidebar 在「导航」分类下。
+
+- 用 `createBar` 代替 `createToolbar` 和 `createFooter`。Bar 和 Header 都提供 `left`、`center`、`right`，两侧宽度由 `leftWidth` 和 `rightWidth` 指定。尺寸变化后调用 `bar:Layout()`。
+- 底栏可传 `bg="bgFooter", h=28, padding=12`。用 `createText` 添加文字，再调用文字的 `SetText`，完整示例见[入门插件](examples/SoaringStarter/Main.lua)。
+- 原 `createSection` 改为组合 Surface、文字和子控件，见网站「插件案例」的内容分区示例。
+- 原 `createDivider` 改用 `UI.addDivider(parent, "HORIZONTAL", {x=8, y=24, length=120})`。竖线传 `"VERTICAL"`。返回值为纹理，省略 `length` 时跟随父级伸缩，详见「设计规范」的基础绘制示例。
+
+`createSurface` 传入 `padding` 后会创建 `content`，传 `0` 时内容区铺满容器。省略该参数时，直接把子控件放在容器上。改变尺寸后调用 `surface:Layout()` 更新已创建的内容区。原有 `createPanel` 调用可这样迁移，保留默认底色、边框和内边距。
+
+```lua
+local surface = UI.createSurface(frame, {
+    x=130, y=48, w=312, h=68, padding=UI.layout.padding,
+    bg="bgToolbar", border="borderSubtle",
+})
+local label = UI.createText(surface.content, {text="选择一个地下城查看队伍"})
+label:SetAllPoints(surface.content)
+```
+
+游戏内可用 `/sui Surface`、`/sui Header`、`/sui Sidebar`、`/sui Bar` 分别查看示例。

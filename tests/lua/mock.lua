@@ -18,6 +18,17 @@ for word in ([[SetPoint ClearAllPoints SetAllPoints SetSize SetWidth SetFrameStr
     RegisterEvent UnregisterEvent AddLine SetOwner SetText StartMoving StopMovingOrSizing]]):gmatch("%S+") do
     methods[word]=function() end
 end
+function methods:IsMovable() return self.movable end
+function methods:SetFocus()
+    if self.focused then return end
+    self.focused=true
+    if self.OnEditFocusGained then self:OnEditFocusGained() end
+end
+function methods:ClearFocus()
+    if not self.focused then return end
+    self.focused=false
+    if self.OnEditFocusLost then self:OnEditFocusLost() end
+end
 function methods:SetMovable(value) self.movable=value end
 function methods:SetClampedToScreen(value) self.clamped=value end
 function methods:RegisterForDrag(button) self.dragButton=button end

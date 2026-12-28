@@ -3,7 +3,7 @@ import { GameSurface, SessionProvider } from './components/Shell'
 import { Demo } from './components/Widgets'
 import { components } from './lib/pages'
 
-const SAMPLE_IDS = ['Button', 'Tabs', 'Dropdown', 'SearchBox', 'Switch', 'Tooltip']
+const SAMPLE_IDS = ['Button', 'Tabs', 'Dropdown', 'Input', 'Switch', 'Tooltip']
 
 function Sampler() {
   return (

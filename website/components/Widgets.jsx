@@ -1,15 +1,5 @@
 'use client'
 import { useId, useState, useRef, useEffect, useCallback } from 'react'
-import {
-  dockStyles,
-  metrics,
-  layoutOptions,
-  isLayout,
-  preferences,
-  activities,
-  teams,
-  columns,
-} from '../lib/layout'
 import theme from '../../src/tokens/theme.json'
 import { iconMap } from '../lib/catalog'
 import { useSession } from './Shell'
@@ -60,7 +50,28 @@ const ROLE_COLORS = {
   DAMAGER: '#d87e6c',
 }
 
+const lineIcons = {
+  chevron: 'M4 8l8 8 8-8',
+  close: 'M4 4l16 16M20 4L4 20',
+  check: 'M3 11l6 6L22 5',
+  ring: 'M1 12L4 4L12 1L20 4L23 12L20 20L12 23L4 20Z',
+  star: 'M12 1l3.25 6.55 7.25 1.06-5.25 5.1 1.24 7.22L12 17.5l-6.49 3.43 1.24-7.22-5.25-5.1 7.25-1.06Z',
+  window: 'M2 3h20v18H2ZM2 9h20M9 9v12',
+  delisted: 'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M5 5l14 14',
+  info: 'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 12v5M11.5 8h1',
+  list: 'M3 5h3m4 0h11M3 12h3m4 0h11M3 19h3m4 0h11',
+  pin: 'M12 23C9 18 4 13 4 9a8 8 0 1 1 16 0c0 4-5 9-8 14ZM11 9h2',
+  search: 'M16 9.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M14 14l7.5 7.5',
+}
+
 export function Icon({ name, side = 12, spin = false, angle }) {
+  if (lineIcons[name]) {
+    return (
+      <svg width={side} height={side} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d={lineIcons[name]} strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
+      </svg>
+    )
+  }
   const file = iconMap[name]
   const src = process.env.NEXT_PUBLIC_OFFLINE_ICONS?.[file] || '/icons/' + file + '.png'
   const style = {
@@ -84,6 +95,8 @@ export function Action({
   state,
   icon,
   iconOnly,
+  pulseOnClick = true,
+  pressFeedback,
   w = 96,
   h = 28,
   animate,
@@ -116,7 +129,7 @@ export function Action({
   }
 
   function handleClick(e) {
-    if (icon === 'refresh' && animate !== false && state !== 'disabled') {
+    if (pulseOnClick && icon === 'refresh' && animate !== false && state !== 'disabled') {
       clearTimeout(spinTimer.current)
       setPulseSpin(true)
       spinTimer.current = setTimeout(
@@ -133,6 +146,7 @@ export function Action({
       {...events}
       type="button"
       className={'ui' + (className ? ' ' + className : '')}
+      data-press={pressFeedback === false ? 'off' : undefined}
       data-animate={animate === false ? 'false' : 'true'}
       data-icon-only={iconOnly ? 'true' : undefined}
       data-state={state || 'default'}
@@ -151,18 +165,22 @@ export function Action({
   )
 }
 
-function Toggle({ id, o }) {
-  const [active, set] = useState(!!o.value)
+function Toggle({ id, o, onChange }) {
+  const [local, setLocal] = useState(!!o.value)
+  const active = onChange ? o.value : local
+  const toggle = () => (onChange || setLocal)(!active)
 
-  if (id === 'ToggleChip') {
+  if (id === 'Checkbox' && o.variant === 'chip') {
     return (
       <button
         type="button"
         className="toggle-chip"
+        role="checkbox"
+        aria-checked={active}
         style={size(o)}
         aria-pressed={active}
         data-checked={active ? 'true' : 'false'}
-        onClick={() => set((v) => !v)}
+        onClick={toggle}
       >
         <span className="toggle-chip-label">{o.label}</span>
         <span className="chip-box" aria-hidden="true">
@@ -181,7 +199,7 @@ function Toggle({ id, o }) {
         role="switch"
         aria-checked={active}
         aria-pressed={active}
-        onClick={() => set((v) => !v)}
+        onClick={toggle}
       >
         <span className="switch-track" aria-hidden="true">
           <span className="switch-thumb" />
@@ -199,7 +217,7 @@ function Toggle({ id, o }) {
       role="checkbox"
       aria-checked={active}
       aria-pressed={active}
-      onClick={() => set((v) => !v)}
+      onClick={toggle}
     >
       <span className="tick-box" aria-hidden="true">
         <CheckGlyph size={10} checked={active} />
@@ -213,8 +231,7 @@ function Field({ id, o }) {
   const { notify } = useSession()
   const [val, setVal] = useState(o.value || '')
   const inputRef = useRef(null)
-  const search = id === 'SearchBox'
-  const clearPresence = usePresence(search && val.length > 0, 'control')
+  const clearPresence = usePresence(!!o.clearable && val.length > 0, 'control')
 
   if (id === 'TextArea') {
     return (
@@ -225,7 +242,8 @@ function Field({ id, o }) {
         style={size(o)}
         value={val}
         onChange={(e) => {
-          const text = Array.from(e.target.value).slice(0, o.maxLetters || 240)
+          const raw = o.multiline ? e.target.value : e.target.value.replace(/[\r\n]+/g, ' ')
+          const text = Array.from(raw).slice(0, o.maxLetters || 240)
           const encoder = new TextEncoder()
           let bytes = 0
           let end = 0
@@ -237,74 +255,60 @@ function Field({ id, o }) {
           setVal(text.slice(0, end).join(''))
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') e.currentTarget.blur()
+          if (e.key === 'Escape' || (!o.multiline && e.key === 'Enter' && !e.nativeEvent.isComposing)) {
+            e.preventDefault()
+            e.currentTarget.blur()
+          }
         }}
       />
     )
   }
 
-  if (search) {
-    return (
-      <div className="search-field" style={size(o)}>
-        <span className="search-icon" aria-hidden="true">
-          <SearchGlyph size={11} />
-        </span>
-        <input
-          ref={inputRef}
-          className="field search-input"
-          type="search"
-          aria-label={o.placeholder || id}
-          placeholder={o.placeholder}
-          maxLength={o.maxLetters || 64}
-          value={val}
-          onChange={(e) => {
-            setVal(e.target.value)
-            o.onChange?.(e.target.value)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' || e.key === 'Enter') {
-              e.preventDefault()
-              e.currentTarget.blur()
-            }
-          }}
-        />
-        {clearPresence.mounted && (
-          <button
-            type="button"
-            className="search-clear"
-            aria-label="清除搜索"
-            style={clearPresence.style}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              setVal('')
-              o.onChange?.('')
-              inputRef.current?.focus()
-            }}
-          >
-            <CloseGlyph size={9} />
-          </button>
-        )}
-      </div>
-    )
-  }
-
   return (
-    <input
-      className="field"
-      aria-label={o.placeholder || id}
-      placeholder={o.placeholder}
-      style={size(o)}
-      maxLength={o.maxLetters || 128}
-      value={val}
-      onChange={(e) => setVal(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') e.currentTarget.blur()
-        if (e.key === 'Enter') {
-          notify('已提交')
+    <div className="search-field" style={size(o)}>
+      {o.icon && (
+        <span className="search-icon" aria-hidden="true">
+          {o.icon === 'search' ? <SearchGlyph size={11} /> : <Icon name={o.icon} side={11} />}
+        </span>
+      )}
+      <input
+        ref={inputRef}
+        className="field search-input"
+        type="text"
+        style={{ paddingLeft: o.icon ? 25 : 7, paddingRight: o.clearable ? 23 : 7, fontSize: o.fontSize }}
+        aria-label={o.placeholder || id}
+        placeholder={o.placeholder}
+        value={val}
+        onChange={(e) => {
+          const text = Array.from(e.target.value).slice(0, o.maxLetters || 128).join('')
+          setVal(text)
+          o.onChange?.(text)
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || !['Escape', 'Enter'].includes(e.key)) return
+          e.preventDefault()
           e.currentTarget.blur()
-        }
-      }}
-    />
+          if (e.key === 'Enter') notify('已提交')
+        }}
+      />
+      {clearPresence.mounted && (
+        <button
+          type="button"
+          className="search-clear"
+          aria-label="清空输入"
+          disabled={!val}
+          style={clearPresence.style}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setVal('')
+            o.onChange?.('')
+            inputRef.current?.focus()
+          }}
+        >
+          <CloseGlyph size={9} />
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -404,7 +408,20 @@ function TabsControl({ o }) {
   )
 }
 
-export function Dropdown({ o, context, onChange, triggerId }) {
+export function RoleFilterExample() {
+  const [roles, setRoles] = useState([])
+  return (
+    <Dropdown o={{ w: 180, h: 28, placeholder: roles.length ? `已选 ${roles.length} 项` : '选择职责' }}>
+      {['坦克', '治疗', '输出'].map((label) => (
+        <Toggle key={label} id="Checkbox" o={{ label, w: 156, h: 28, value: roles.includes(label) }}
+          onChange={(checked) => setRoles(checked ? [...roles, label] : roles.filter((role) => role !== label))}
+        />
+      ))}
+    </Dropdown>
+  )
+}
+
+export function Dropdown({ o, context, onChange, triggerId, children }) {
   const popupId = useId()
   const { notify } = useSession()
   const items = context
@@ -412,7 +429,7 @@ export function Dropdown({ o, context, onChange, triggerId }) {
         { label: '收藏', variant: 'normal' },
         { label: '移除', variant: 'danger' },
       ]
-    : o.items.map((label) => ({ label, variant: 'normal' }))
+    : (o.items || []).map((label) => ({ label, variant: 'normal' }))
 
   const initial = context ? -1 : Math.max(0, (o.value ?? 1) - 1)
   const [selected, setSelected] = useState(initial)
@@ -432,7 +449,7 @@ export function Dropdown({ o, context, onChange, triggerId }) {
   function showMenu(start) {
     const rect = trigger.current.getBoundingClientRect()
     const below = window.innerHeight - rect.bottom
-    setAbove(!context && below < items.length * 26 + 12 && rect.top > below)
+    setAbove(!context && below < (children ? 104 : items.length * 26 + 12) && rect.top > below)
     setFocusIdx(start)
     setOpen(true)
   }
@@ -448,6 +465,8 @@ export function Dropdown({ o, context, onChange, triggerId }) {
     if (e.key === 'Escape' && open) {
       e.preventDefault()
       closeMenu(true)
+    } else if (children) {
+      return
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       const delta = e.key === 'ArrowDown' ? 1 : -1
@@ -481,16 +500,16 @@ export function Dropdown({ o, context, onChange, triggerId }) {
         type="button"
         id={triggerId}
         className="drop"
-        role={context ? undefined : 'combobox'}
+        role={context || children ? undefined : 'combobox'}
         aria-controls={presence.mounted ? popupId : undefined}
         aria-activedescendant={
-          !context && presence.mounted && open && focusIdx >= 0
+          !context && !children && presence.mounted && open && focusIdx >= 0
             ? popupId + '-' + focusIdx
             : undefined
         }
         style={size({ w: '100%', h: o.h || 28 })}
         ref={trigger}
-        aria-haspopup={context ? 'menu' : 'listbox'}
+        aria-haspopup={children ? undefined : context ? 'menu' : 'listbox'}
         aria-expanded={open}
         onClick={(e) => {
           e.currentTarget.focus()
@@ -510,9 +529,10 @@ export function Dropdown({ o, context, onChange, triggerId }) {
           inert={!open}
           id={popupId}
           className={'pop' + (context ? ' context-pop' : above ? ' pop-above' : '')}
-          role={context ? 'menu' : 'listbox'}
-          style={presence.style}
+          role={children ? 'group' : context ? 'menu' : 'listbox'}
+          style={children ? { ...presence.style, padding: '7px 11px', display: 'grid' } : presence.style}
         >
+          {children}
           {context && (
             <>
               <div className="pop-title">队伍操作</div>
@@ -587,42 +607,41 @@ function TooltipDemo() {
   )
 }
 
-function Dialog({ o }) {
+export function Dialog({ o, confirmation = false }) {
   const [open, setOpen] = useState(true)
   const { notify } = useSession()
   const presence = usePresence(open, 'dialog')
-
   useEffect(() => {
-    if (!open) return
+    if (!open || !o.closeOnEscape) return
     function onKey(e) {
       if (e.key === 'Escape') setOpen(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, o.closeOnEscape])
 
   if (!presence.mounted) {
     return <Action label="打开对话框" w={108} variant="primary" onClick={() => setOpen(true)} />
   }
 
   return (
-    <div className="modal" inert={!open} role="dialog" aria-label={o.title} style={presence.style}>
-      <CornerTicks />
-      <div className="modal-head">
-        <b>{o.title}</b>
-      </div>
-      <p className="modal-body">{o.message}</p>
-      <div className="modal-actions">
-        <Action w={80} label="取消" onClick={() => setOpen(false)} />
-        <Action
-          w={80}
-          label="确定"
-          variant="primary"
-          onClick={() => {
+    <div className="modal-stage" inert={!open}>
+      <div className="modal-shade" style={{ opacity: presence.style.opacity }}
+        onClick={() => o.closeOnBackdrop && setOpen(false)} />
+      <div className="modal" role="dialog" aria-label={confirmation ? '重置筛选' : '对话框'}
+        style={{ ...surfaceStyle(o), padding: o.padding, ...presence.style }}>
+        {o.corners && <CornerTicks />}
+        {confirmation && <>
+          <div className="modal-head"><b>重置筛选</b></div>
+          <p className="modal-body">将所有筛选条件恢复为默认值？</p>
+        </>}
+        <div className="modal-actions">
+          <Action w={80} label={confirmation ? '取消' : '关闭'} onClick={() => setOpen(false)} />
+          {confirmation && <Action w={80} label="确定" variant="primary" onClick={() => {
             setOpen(false)
             notify('已重置筛选')
-          }}
-        />
+          }} />}
+        </div>
       </div>
     </div>
   )
@@ -638,70 +657,15 @@ function Brand({ o }) {
   )
 }
 
-export function DockLayout({ config, slots, children }) {
-  return Object.entries(dockStyles(config)).map(([name, style]) => (
-    <div className="layout-dock" key={name} data-region={name} style={style}>
-      {name === 'content' ? children : slots[name]}
-    </div>
-  ))
-}
-
-function AppBody({ id, o, header }) {
-  const config = layoutOptions(id, o)
-  const [page, select] = useState(0)
-  const [query, filter] = useState('')
-  const settings = id === 'SettingsWindow'
-  const data = id === 'DataWindow'
-  const records = settings
-    ? preferences[page]
-    : data
-      ? teams.filter(([, count]) => !page || (page === 1 ? count === 5 : count < 5))
-      : activities[page]
-  const rows = records.filter((row) => (data ? row[0] : row).includes(query))
-  const box = { w: '100%', h: '100%', items: rows }
-  const toolbar = config.toolbar && (
-    <div className="strip-bar toolbar-bar" style={{ height: metrics.toolbar }}>
-      <Field id="SearchBox" o={{ w: 160, h: 26, placeholder: '搜索…', onChange: filter }} />
-    </div>
-  )
-  const slots = {
-    header,
-    toolbar,
-    sidebar: config.sidebar && (
-      <SidebarDemo o={{ ...config.sidebar, w: '100%', onChange: select }} />
-    ),
-    footer: config.footer && (
-      <Demo
-        id="Footer"
-        o={{ w: '100%', h: '100%', ...config.footer, leftText: '共 ' + rows.length + ' 项' }}
-      />
-    ),
+function surfaceStyle(o) {
+  return {
+    ...size(o),
+    background: `var(--${o.bg})`,
+    boxShadow: `inset 0 0 0 ${o.borderSize}px var(--${o.border})`,
   }
-  return (
-    <DockLayout config={config} slots={slots}>
-      <div className="app-content" style={{ padding: metrics.padding }}>
-        {settings ? (
-          <div className="settings-panel" style={{ height: 80 }}>
-            {preferences.map((names, i) =>
-              names.map((label, n) => (
-                <div key={label} hidden={i !== page || !rows.includes(label)}>
-                  <Toggle id="Switch" o={{ label, value: n === 0, w: '100%', h: 28 }} />
-                </div>
-              )),
-            )}
-          </div>
-        ) : data ? (
-          <DataTable o={{ ...box, columns }} />
-        ) : (
-          <ListViewDemo key={page + ':' + query} o={box} />
-        )}
-      </div>
-    </DockLayout>
-  )
 }
 
-function WindowDemo({ o, id }) {
-  const app = isLayout(id)
+function WindowDemo({ o }) {
   const [open, setOpen] = useState(true)
   const [pos, move] = useState([0, 0])
   const [dragging, setDragging] = useState(false)
@@ -722,12 +686,13 @@ function WindowDemo({ o, id }) {
 
   const clamp = (n) => Math.max(-35, Math.min(35, n))
 
-  const header = (!app || o.header) && (
+  const body = (
     <div
-      style={app ? { height: metrics.header } : undefined}
-      className={app ? 'window-bar layout-header' : 'window-bar'}
+      className="window-body"
+      style={{ inset: o.padding }}
+      data-movable={o.movable}
       onPointerDown={(e) => {
-        if (e.target.closest('button')) return
+        if (!o.movable || e.button !== 0 || e.target.closest('button')) return
         e.currentTarget.setPointerCapture(e.pointerId)
         origin.current = [e.clientX - pos[0], e.clientY - pos[1]]
         setDragging(true)
@@ -746,15 +711,15 @@ function WindowDemo({ o, id }) {
         setDragging(false)
       }}
     >
-      <Brand o={app ? layoutOptions(id, o).header : o} />
-      <button
-        type="button"
-        className="window-close"
-        aria-label="关闭"
+      <Action
+        label="关闭"
+        icon="xRegular"
+        iconOnly
+        w={26}
+        h={26}
+        variant="ghost"
         onClick={() => setOpen(false)}
-      >
-        <CloseGlyph size={10} />
-      </button>
+      />
     </div>
   )
   return (
@@ -763,17 +728,10 @@ function WindowDemo({ o, id }) {
         className="window"
         inert={!open}
         data-dragging={dragging ? 'true' : 'false'}
-        style={{ ...size(o), ...presence.style }}
+        style={{ ...surfaceStyle(o), ...presence.style }}
       >
-        <CornerTicks />
-        {app ? (
-          <AppBody id={id} o={o} header={header} />
-        ) : (
-          <>
-            {header}
-            <div className="window-body" />
-          </>
-        )}
+        {o.corners && <CornerTicks />}
+        {body}
       </div>
     </div>
   )
@@ -822,24 +780,14 @@ function Toast({ o }) {
   )
 }
 
-function LoadingDemo({ o }) {
+export function RefreshExample() {
   const [busy, setBusy] = useState(true)
-  const { angle, reduced } = useRefreshMotion(busy)
-  const color = o.color ? `var(--${o.color})` : 'var(--accent)'
-
+  const { angle } = useRefreshMotion(busy)
   return (
-    <button
-      type="button"
-      className="loading-demo"
-      data-busy={busy ? 'true' : 'false'}
-      data-reduced={reduced ? 'true' : 'false'}
-      style={{ color }}
-      aria-label={busy ? '刷新中，点击停止' : '已停止，点击继续刷新'}
-      title={busy ? '点击平滑停转' : '点击继续旋转'}
-      onClick={() => setBusy((v) => !v)}
-    >
-      <Icon name="refresh" side={o.size || 18} angle={angle} />
-    </button>
+    <div className="sample" style={{ color: 'var(--accent)' }}>
+      <Icon name="refresh" side={18} angle={angle} />
+      <Action label={busy ? '停止刷新' : '开始刷新'} onClick={() => setBusy(!busy)} />
+    </div>
   )
 }
 
@@ -958,42 +906,54 @@ export function DataTable({ o }) {
 export function Demo({ id, o }) {
   const { notify } = useSession()
 
-  if (isLayout(id)) return <WindowDemo id={id} o={o} />
   switch (id) {
+    case 'Surface':
+      return (
+        <div
+          className="layout-surface"
+          style={surfaceStyle(o)}
+        >
+          {o.corners && <CornerTicks />}
+          {o.padding != null && (
+            <div className="surface-content" style={{ inset: o.padding }}>
+              选择一个地下城查看队伍
+            </div>
+          )}
+        </div>
+      )
     case 'Header':
       return (
         <div className="window-bar layout-header standalone" style={size(o)}>
           <Brand o={o} />
         </div>
       )
-    case 'Panel':
+    case 'Text':
       return (
-        <div className="layout-panel" style={{ ...size(o), padding: o.padding }}>
-          选择一个地下城查看队伍
+        <div style={{
+          ...size(o), display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          justifyContent: { TOP: 'flex-start', MIDDLE: 'center', BOTTOM: 'flex-end' }[o.valign],
+          textAlign: o.align.toLowerCase(), fontSize: o.size, color: `var(--${o.color})`,
+          lineHeight: `${o.size + (o.wrap ? o.spacing : 0)}px`,
+        }}>
+          <span style={{
+            display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: o.wrap ? o.maxLines : 1,
+            whiteSpace: o.wrap ? 'normal' : 'nowrap', overflowWrap: 'anywhere',
+            textOverflow: 'ellipsis', overflow: 'hidden',
+          }}>{o.text}</span>
         </div>
       )
-    case 'Section':
+    case 'Icon':
       return (
-        <div
-          className="layout-panel layout-section"
-          style={{ ...size(o), padding: metrics.padding }}
-        >
-          <div style={{ lineHeight: metrics.sectionTitle + 'px' }}>{o.title}</div>
-          <small>{o.description}</small>
-          <Toggle id="Switch" o={{ w: 180, h: 28, label: '启用自动刷新', value: true }} />
-        </div>
+        <span style={{ display: 'flex', color: `var(--${o.color})` }}>
+          <Icon name={o.kind} side={o.size} />
+        </span>
       )
-    case 'Divider':
-      return <div className="layout-divider" style={size(o)} />
     case 'Button':
-    case 'IconButton':
       return <Action {...o} />
     case 'Checkbox':
     case 'Switch':
-    case 'ToggleChip':
       return <Toggle id={id} o={o} />
     case 'Input':
-    case 'SearchBox':
     case 'TextArea':
       return <Field id={id} o={o} />
     case 'Slider':
@@ -1003,44 +963,29 @@ export function Demo({ id, o }) {
     case 'Dropdown':
     case 'ContextMenu':
       return <Dropdown context={id === 'ContextMenu'} o={o} />
-    case 'StatusBadge':
-      return (
-        <div className="status-badge" style={size(o)}>
-          <span className="status-divider" aria-hidden="true" />
-          <span className="status-dot" aria-hidden="true" />
-          <span className="status-text">已同步</span>
-        </div>
-      )
     case 'Tooltip':
       return <TooltipDemo />
     case 'Dialog':
       return <Dialog o={o} />
     case 'Toast':
       return <Toast o={o} />
-    case 'EmptyState':
-      return (
-        <div className="empty-state" style={size(o)}>
-          <span className="empty-rule" aria-hidden="true" />
-          <div className="empty-title">暂无活动</div>
-          <small className="empty-sub">试试其他筛选条件</small>
-        </div>
-      )
-    case 'Loading':
-      return <LoadingDemo o={o} />
     case 'Window':
       return <WindowDemo o={o} />
-    case 'Toolbar':
+    case 'Bar':
       return (
-        <div className="strip-bar toolbar-bar" style={size(o)}>
-          <Field id="SearchBox" o={{ w: 190, h: 28, placeholder: '搜索活动…' }} />
-          <Action label="刷新" w={80} h={28} />
-        </div>
-      )
-    case 'Footer':
-      return (
-        <div className="strip-bar footer-bar" style={size(o)}>
-          <span>{o.leftText}</span>
-          <span>{o.rightText}</span>
+        <div
+          className="strip-bar"
+          style={{
+            ...size(o),
+            background: `var(--${o.bg})`,
+            paddingInline: o.padding,
+            gap: theme.layout.gap,
+            gridTemplateColumns: `minmax(0, ${o.leftWidth}px) minmax(40px, 1fr) ${o.rightWidth}px`,
+          }}
+        >
+          <Field id="Input" o={{ icon: 'search', clearable: true, maxLetters: 64, w: '100%', h: 28, placeholder: '搜索活动…' }} />
+          <span>共 8 项</span>
+          <Action label="刷新" w="100%" h={28} />
         </div>
       )
     case 'Sidebar':
@@ -1049,18 +994,6 @@ export function Demo({ id, o }) {
       return <ListViewDemo o={o} />
     case 'Table':
       return <DataTable o={o} />
-    case 'SettingsPanel':
-      return (
-        <div className="settings-panel" style={{ width: o.w || 260, maxWidth: '100%' }}>
-          {o.items.map((label, i) => (
-            <Toggle
-              key={label}
-              id="Switch"
-              o={{ label, value: o.values[i], w: '100%', h: theme.size.controlMd }}
-            />
-          ))}
-        </div>
-      )
     case 'ClassText':
       return (
         <span

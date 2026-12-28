@@ -659,6 +659,7 @@
   },
   "layout": {
     "header": 36,
+    "bar": 40,
     "toolbar": 40,
     "footer": 28,
     "sidebar": 104,

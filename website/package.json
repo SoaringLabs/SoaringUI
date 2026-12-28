@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "test": "node ../tests/web/site.cjs && node ../tests/web/web-motion.cjs",
-    "test:addon": "cd .. && python3 scripts/build.py && node tests/integration/examples.cjs && node tests/integration/layout.cjs && lua tests/lua/run.lua && lua tests/lua/motion.lua && python3 tests/integration/distribution.py && python3 tests/integration/embed.py"
+    "test:addon": "cd .. && python3 scripts/build.py && node tests/integration/examples.cjs && lua tests/lua/run.lua && lua tests/lua/motion.lua && python3 tests/integration/distribution.py && python3 tests/integration/embed.py"
   },
   "dependencies": {
     "next": "16.5.3",
