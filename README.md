@@ -6,13 +6,13 @@ SoaringUI is a Lua 5.1 UI library for World of Warcraft Forever addons. Embed it
 
 The website is an interactive reference for addon developers. The controls run in WoW, and no web component package is distributed.
 
-The Next.js App Router site and the portable **dist/SoaringUI.html** catalog share the same React components. See examples under **website/lib/catalog.js**. Browser rendering approximates the game. The Gallery is a separate development addon.
+The Next.js App Router site renders the interactive overview, guides, and 42 component pages using the shared React game widgets. See examples under **website/lib/catalog.js** and API docs under **website/lib/docs.js**. Browser rendering approximates the game. The Gallery is a separate development addon.
 
 ## Website
 
-Use Node.js 22.13+ and npm in the `website/` directory. Install with `npm ci`, then run `npm run dev`. For a local production build, run `npm run build` and `npm start -- --hostname 127.0.0.1 --port 4173`. Pages include /components/button, /foundation, /showcase and /start. The browser holds imported screenshots in memory for the current session.
+Use Node.js 22.13+ and npm in the `website/` directory. Install with `npm ci`, then run `npm run dev`. For a local production build, run `npm run build` and `npm start -- --hostname 127.0.0.1 --port 4173`. Pages include `/` (overview), `/components/button`, `/foundation`, `/showcase` and `/start`.
 
-For Vercel import the SoaringUI repository with the root directory set to **website** and the Next.js preset. Include files outside the root directory so the build can read `VERSION` and `src/tokens/theme.json`. The build command is `npm run build`. Leave the output directory at its framework default. No Python, Lua, secrets or external services are needed to build the site. Only public assets belong in website/public/. `npm run offline` generates the standalone HTML locally.
+For Vercel import the SoaringUI repository with the root directory set to **website** and the Next.js preset. Include files outside the root directory so the build can read `VERSION` and `src/tokens/theme.json`. The build command is `npm run build`. Leave the output directory at its framework default. No Python, Lua, secrets or external services are needed to build the site. Only public assets belong in website/public/. From the repository root, `python3 scripts/preview.py` builds the compact six-control `dist/Sampler.html` preview locally.
 
 ## Package a new addon
 
@@ -56,7 +56,7 @@ The addon uses src/lua/Motion.lua for eased transitions, looping indicators and 
 
 ## Build and verify
 
-Use Python 3.9+, Node.js 22.13+ and Lua 5.1. Node generates Samples.lua from the same catalog function that powers the copy button. Only the development Gallery includes it. Use `/sui Button` or any other catalog ID for a single sample. Screenshot overlay, scale, opacity and alignment controls operate locally in the browser.
+Use Python 3.9+, Node.js 22.13+ and Lua 5.1. Node generates Samples.lua from the same catalog function that powers the copy button. Only the development Gallery includes it. Use `/sui Button` or any other catalog ID for a single sample.
 
 ```sh
 cd website

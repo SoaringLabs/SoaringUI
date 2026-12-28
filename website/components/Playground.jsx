@@ -1,205 +1,25 @@
 'use client'
-import { useId, useEffect, useRef, useState } from 'react'
-import { isLayout, layoutOptions } from '../lib/layout'
-import { example, iconMap, lua } from '../lib/catalog'
-import { Action, Demo, Dropdown } from './Widgets'
-import { useSession } from './Shell'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { isLayout } from '../lib/layout'
+import { iconMap } from '../lib/catalog'
+import {
+  BUTTON_STATES,
+  BUTTON_VARIANTS,
+  COMPONENT_DOCS,
+  buildCodeLines,
+  inspectParam,
+  layoutSummary,
+  measureComponent,
+} from '../lib/docs'
+import theme from '../../src/tokens/theme.json'
+import { Demo, Icon } from './Widgets'
+import { GameSurface, useSession } from './Shell'
 
-export function Code({ title, source }) {
-  const { notify } = useSession()
-  const ref = useRef(null)
-  const [copied, setCopied] = useState(false)
-  const timer = useRef(null)
+const X_TICKS = Array.from({ length: 20 }, (_, i) => i * 50)
+const Y_TICKS = Array.from({ length: 10 }, (_, i) => i * 40)
+const SEARCH_ACTIVITIES = ['黑石深渊', '通灵学院', '斯坦索姆', '厄运之槌']
 
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(source)
-      setCopied(true)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(false), 1400)
-      notify('已复制 Lua 代码')
-    } catch {
-      const range = document.createRange()
-      range.selectNodeContents(ref.current)
-      const selection = window.getSelection()
-      selection.removeAllRanges()
-      selection.addRange(range)
-      notify('已选中代码，请按 ⌘C 或 Ctrl+C 复制')
-    }
-  }
-  return (
-    <>
-      <div className="between">
-        <h2>{title}</h2>
-        <button type="button" className={'small' + (copied ? ' copied' : '')} onClick={copy}>
-          {copied ? '已复制 ✓' : '复制代码'}
-        </button>
-      </div>
-      <pre ref={ref}>{source}</pre>
-    </>
-  )
-}
-
-const fields = {
-  label: '文字',
-  text: '文字',
-  placeholder: '占位文字',
-  variant: '样式',
-  title: '标题',
-  message: '说明',
-  w: '宽度',
-  h: '高度',
-  value: '初始值',
-  width: '单项宽度',
-  size: '尺寸',
-}
-const events = {
-  onChange: '值变更',
-  onClick: '点击',
-  onSubmit: '回车提交',
-  onSelect: '选中一行',
-  onConfirm: '确认操作',
-}
-const isAction = (id) => id === 'Button' || id === 'IconButton'
-
-function Editors({ id, o, set, reset }) {
-  const prefix = useId()
-  const available = isLayout(id)
-    ? [
-        ['header', '标题栏'],
-        ['toolbar', '工具栏'],
-        ['sidebar', '侧边导航'],
-        ['footer', '状态栏'],
-        ...(o.sidebar ? [['right', '导航靠右']] : []),
-        ...(o.sidebar && o.toolbar ? [['fullToolbar', '通栏工具栏']] : []),
-      ]
-    : Object.entries(fields).filter(([k]) => k in o)
-  if (isAction(id)) available.push(['icon', '图标'], ['state', '状态'], ['animate', '悬停动效'])
-  if (
-    !available.length ||
-    [
-      'Panel',
-      'Section',
-      'Header',
-      'Divider',
-      'Toolbar',
-      'Footer',
-      'ListView',
-      'Table',
-      'Window',
-      'EmptyState',
-      'StatusBadge',
-      'Money',
-      'RoleCounts',
-      'ClassText',
-      'QualityText',
-      'Toast',
-      'SettingsPanel',
-      'Sidebar',
-      'Loading',
-      'ItemIcon',
-      'ClassIcon',
-      'RoleIcon',
-    ].includes(id)
-  )
-    return null
-  const options = {
-    variant: ['primary', 'secondary', 'ghost', 'danger'],
-    state: ['default', 'disabled'],
-    icon: [...(id === 'Button' ? [''] : []), ...Object.keys(iconMap)],
-  }
-  function update(k, v) {
-    const next = { ...o, [k]: v }
-    if ((k === 'icon' && !v) || (k === 'state' && v === 'default') || (k === 'animate' && v))
-      delete next[k]
-    set(next)
-  }
-  return (
-    <div className="controls">
-      {available.map(([k, label]) => {
-        let control
-        let isCheck = false
-        if (options[k]) {
-          const values = options[k]
-          const triggerId = prefix + '-' + k
-          return (
-            <div key={k} className="editor-dropdown">
-              <label htmlFor={triggerId}>{label}</label>
-              <Dropdown
-                triggerId={triggerId}
-                o={{
-                  w: '100%',
-                  h: 30,
-                  items: values.map((v) => v || '无'),
-                  value: values.indexOf(o[k] ?? values[0]) + 1,
-                }}
-                onChange={(value) => update(k, values[value - 1])}
-              />
-            </div>
-          )
-        } else if (typeof o[k] === 'boolean' || k === 'animate') {
-          isCheck = true
-          const checked = o[k] ?? true
-          control = (
-            <span className="editor-switch" data-checked={checked ? 'true' : 'false'}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={(e) => update(k, e.target.checked)}
-              />
-              <span className="editor-switch-track" aria-hidden="true">
-                <span className="editor-switch-thumb" />
-              </span>
-              <span className="editor-switch-state">{checked ? '开启' : '关闭'}</span>
-            </span>
-          )
-        } else if (typeof o[k] === 'number') {
-          const min =
-            k === 'value'
-              ? (o.min ?? 1)
-              : k === 'h'
-                ? 20
-                : k === 'width'
-                  ? 48
-                  : id === 'IconButton'
-                    ? 20
-                    : 80
-          const max =
-            k === 'value' ? o.items?.length || o.max : k === 'h' ? 120 : k === 'width' ? 140 : 400
-          const clamp = (v) => Math.min(max, Math.max(min, Math.round(v)))
-          control = (
-            <input
-              type="number"
-              defaultValue={o[k]}
-              min={min}
-              max={max}
-              onChange={(e) => {
-                if (e.target.value !== '') update(k, clamp(e.target.valueAsNumber))
-              }}
-              onBlur={(e) => {
-                e.target.value = o[k]
-              }}
-            />
-          )
-        } else control = <input value={o[k]} onChange={(e) => update(k, e.target.value)} />
-        return (
-          <label key={k} className={isCheck ? 'control-check' : undefined}>
-            <span>{label}</span>
-            {control}
-          </label>
-        )
-      })}
-      <button type="button" className="small control-reset" onClick={reset}>
-        重置
-      </button>
-    </div>
-  )
-}
-
-// Clarify the parts a browser cannot obtain from the game client.
-const previewNotes = {
+const PREVIEW_NOTES = {
   RoleCounts: '职责图标为网页示意，游戏内使用客户端图集',
   RoleIcon: '网页示意图标，游戏内使用职责图集',
   ClassIcon: '网页示意图标，游戏内使用职业图集',
@@ -209,233 +29,1186 @@ const previewNotes = {
   MinimapButton: '图鉴使用默认图标，插件可替换为自己的标志',
   ContextMenu: '网页用按钮触发，游戏内按光标和屏幕边界定位',
 }
-const modes = ['网页预览', '游戏截图', '并排对照', '叠加对照']
-const ranges = [
-  ['透明度 %', 0, 100],
-  ['缩放 %', 10, 200],
-  ['水平 px', -150, 150],
-  ['垂直 px', -100, 100],
-]
-const initial = [50, 100, 0, 0]
-function Stage({ id, title, o, defaults, children, revision }) {
-  const { images, setImage, notify } = useSession()
-  const src = images[id]
-  const input = useRef(null)
-  const [mode, setMode] = useState(0)
-  const [values, adjust] = useState(initial)
-  const [dimensions, measure] = useState('')
-  const overlay = mode === 3 && src
-  function changeImage(file) {
-    setImage(id, file)
-    adjust(initial)
-    measure('')
-    setMode(file ? (mode === 3 ? 3 : 2) : 0)
-    input.current.value = ''
+
+async function copyTextWithFallback(text, fallbackEl) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return 'copied'
+    }
+  } catch {
+    // Fall through to execCommand fallback
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    area.remove()
+    if (ok) return 'copied'
+  } catch {
+    // Fall through to manual selection
+  }
+  if (fallbackEl) {
+    try {
+      const range = document.createRange()
+      range.selectNodeContents(fallbackEl)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+    } catch {
+      // Ignore selection error
+    }
+  }
+  return 'selected'
+}
+
+export function Code({ title, source }) {
+  const { notify } = useSession()
+  const ref = useRef(null)
+  const [status, setStatus] = useState('idle')
+  const timer = useRef(null)
+
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  async function handleCopy() {
+    const result = await copyTextWithFallback(source, ref.current)
+    setStatus(result)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setStatus('idle'), 2000)
+    notify(result === 'copied' ? '已复制代码' : '已选中代码，请手动复制')
+  }
+
+  return (
+    <div className="doc-codeblock">
+      <div className="doc-codeblock-head">
+        <span>{title}</span>
+        <button type="button" className="doc-copy" onClick={handleCopy}>
+          {status === 'copied' ? '已复制 ✓' : status === 'selected' ? '已选中，手动复制' : '复制代码'}
+        </button>
+      </div>
+      <pre ref={ref}>{source}</pre>
+    </div>
+  )
+}
+
+// Numeric input that lets users type freely without mid-keystroke clamping,
+// updating live whenever the value is in range and clamping cleanly on blur.
+function NumField({ id, value, min, max, className, onFocus, onChange }) {
+  const [focused, setFocused] = useState(false)
+  const [draft, setDraft] = useState(String(value ?? ''))
+  const clamp = (v) => Math.min(max, Math.max(min, Math.round(v)))
+
+  function commit() {
+    setFocused(false)
+    if (draft.trim() === '') return
+    const num = Number(draft)
+    if (Number.isFinite(num)) onChange(clamp(num))
+  }
+
+  return (
+    <input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      value={focused ? draft : (value ?? '')}
+      className={className}
+      onFocus={() => {
+        setDraft(String(value ?? ''))
+        setFocused(true)
+        onFocus?.()
+      }}
+      onChange={(e) => {
+        const raw = e.target.value
+        setDraft(raw)
+        if (raw === '' || raw === '-') return
+        const num = Number(raw)
+        if (Number.isFinite(num) && num >= min && num <= max) {
+          onChange(Math.round(num))
+        }
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          commit()
+          e.currentTarget.blur()
+        }
+      }}
+    />
+  )
+}
+
+// Accessible document-styled combobox (never emits a native <select>).
+function DocSelect({
+  id,
+  label,
+  value,
+  options,
+  labels,
+  changed,
+  tracked,
+  onFocus,
+  onChange,
+}) {
+  const listId = useId()
+  const [open, setOpen] = useState(false)
+  const [focusIdx, setFocusIdx] = useState(-1)
+  const triggerRef = useRef(null)
+  const strValue = String(value ?? '')
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((opt) => String(opt) === strValue),
+  )
+
+  function close(refocus = false) {
+    setOpen(false)
+    setFocusIdx(-1)
+    if (refocus) triggerRef.current?.focus()
+  }
+
+  function pick(idx) {
+    onChange(options[idx])
+    close(true)
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'Escape' && open) {
+      e.preventDefault()
+      close(true)
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const delta = e.key === 'ArrowDown' ? 1 : -1
+      if (!open) {
+        setOpen(true)
+        setFocusIdx(selectedIndex)
+      } else {
+        setFocusIdx((i) => (i + delta + options.length) % options.length)
+      }
+    } else if (open && (e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault()
+      setFocusIdx(e.key === 'Home' ? 0 : options.length - 1)
+    } else if ((e.key === 'Enter' || e.key === ' ') && open && focusIdx >= 0) {
+      e.preventDefault()
+      pick(focusIdx)
+    }
+  }
+
+  const displayText = labels?.[strValue] ?? (strValue || '无')
+
+  return (
+    <div
+      className="doc-select"
+      onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) close(false)
+      }}
+    >
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && focusIdx >= 0 ? listId + '-' + focusIdx : undefined}
+        className={
+          'doc-select-trigger' + (changed ? ' changed' : '') + (tracked ? ' track' : '')
+        }
+        onFocus={onFocus}
+        onClick={() => {
+          onFocus?.()
+          if (open) close(false)
+          else {
+            setFocusIdx(selectedIndex)
+            setOpen(true)
+          }
+        }}
+      >
+        <span className="doc-select-val">{displayText}</span>
+        <span className="doc-select-caret" aria-hidden="true">
+          {open ? '▴' : '▾'}
+        </span>
+      </button>
+      {open && (
+        <div id={listId} role="listbox" className="doc-select-menu">
+          {options.map((opt, idx) => {
+            const key = String(opt)
+            const text = labels?.[key] ?? (key || '无')
+            return (
+              <button
+                key={key}
+                id={listId + '-' + idx}
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={idx === selectedIndex}
+                className={'doc-select-opt' + (idx === focusIdx ? ' focused' : '')}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setFocusIdx(idx)}
+                onClick={() => pick(idx)}
+              >
+                <span>{text}</span>
+                {idx === selectedIndex && <span aria-hidden="true">✓</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Static visual swatch using exact theme.json button palette (valid inside <button>).
+function ButtonSwatch({ variant = 'primary', state = 'default', label, icon, iconOnly, w, h }) {
+  const map = theme.buttons[variant] || theme.buttons.secondary
+  const palette = map[state] || map.default
+  const style = {
+    '--base': 'var(--' + palette.bg + ')',
+    '--edge': 'var(--' + palette.border + ')',
+    '--ink': 'var(--' + palette.text + ')',
+    '--iconInk': 'var(--' + (palette.icon || palette.text) + ')',
+    width: w,
+    height: h,
+    pointerEvents: 'none',
   }
   return (
-    <section className="shell">
-      <div className="bar">
-        <div className="row mode-tabs">
-          {modes.map((name, i) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={i === mode}
-              className={i === mode ? 'picked' : ''}
-              onClick={() => setMode(i)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="bar-import" onClick={() => input.current.click()}>
-          导入截图 ↗
-        </button>
-        <input
-          type="file"
-          hidden
-          ref={input}
-          aria-label="游戏截图"
-          accept="image/png,image/jpeg,image/webp"
-          onChange={(e) => {
-            if (e.target.files[0]) changeImage(e.target.files[0])
-          }}
-        />
-      </div>
-      <div className={'stage' + (mode === 2 ? ' split' : overlay ? ' overlay' : '')}>
-        {mode !== 1 && (
-          <div className="sample">
-            <Demo key={revision + JSON.stringify(o)} id={id} o={o} />
-          </div>
-        )}
-        {mode !== 0 &&
-          (src ? (
-            <img
-              alt={title + ' · 用户导入的游戏截图'}
-              src={src}
-              onLoad={(e) =>
-                measure(e.target.naturalWidth + ' × ' + e.target.naturalHeight + ' px')
-              }
-              onError={() => {
-                notify('图片无法读取，请换用 PNG、JPEG 或 WebP')
-                changeImage(null)
-              }}
-              style={
-                overlay
-                  ? {
-                      opacity: values[0] / 100,
-                      '--ratio': values[1] / 100,
-                      '--dx': values[2] + 'px',
-                      '--dy': values[3] + 'px',
-                    }
-                  : undefined
-              }
-            />
-          ) : (
-            <button type="button" className="small" onClick={() => input.current.click()}>
-              ＋ 选择游戏截图，仅保留在本页
-            </button>
-          ))}
-      </div>
-      {src && mode !== 0 && (
-        <div className="controls calibration">
-          <span className="muted">{dimensions}</span>
-          {overlay &&
-            ranges.map(([name, min, max], i) => (
-              <label key={name}>
-                <span>
-                  {name} <b>{values[i]}</b>
-                </span>
-                <input
-                  type="range"
-                  aria-label={name}
-                  min={min}
-                  max={max}
-                  value={values[i]}
-                  onChange={(e) =>
-                    adjust(values.map((v, j) => (i === j ? e.target.valueAsNumber : v)))
-                  }
-                />
-              </label>
-            ))}
-          <button type="button" className="small control-reset" onClick={() => changeImage(null)}>
-            移除截图
-          </button>
-        </div>
-      )}
-      {children}
-      <div className="bar">
-        <code>/sui {id}</code>
-        <span className="muted">
-          {JSON.stringify(defaults) === JSON.stringify(o)
-            ? previewNotes[id] || '游戏内打开默认示例'
-            : '参数已调整，游戏命令仍使用默认值'}
+    <span className="ui" data-icon-only={iconOnly ? 'true' : undefined} style={style}>
+      {icon && (
+        <span className="ui-icon">
+          <Icon name={icon} />
         </span>
-      </div>
-    </section>
+      )}
+      {!iconOnly && <span className="ui-label">{label}</span>}
+    </span>
   )
 }
-function Combinations({ id, defaults }) {
+
+// Render Lua line with syntax highlighting and clickable parameter key button.
+const LUA_TOKEN_RE =
+  /"(?:\\.|[^"\\])*"|--.*|\b(?:local|function|end|if|then|for|in|ipairs|pairs|do|not|and|or|true|false|nil)\b|\bUI\.[A-Za-z_]\w*\b|\b\d+(?:\.\d+)?\b/g
+
+function renderLuaTokens(text, field, onSelectField) {
+  const nodes = []
+  let cursor = 0
+  let keyBound = false
+  let match
+  LUA_TOKEN_RE.lastIndex = 0
+
+  function pushPlain(chunk, keyPrefix) {
+    if (!chunk) return
+    if (field && !keyBound) {
+      const idx = chunk.indexOf(field)
+      if (idx !== -1) {
+        keyBound = true
+        if (idx > 0) nodes.push(chunk.slice(0, idx))
+        nodes.push(
+          <button
+            key={keyPrefix + '-field'}
+            type="button"
+            className="doc-ln-key"
+            data-field={field}
+            onClick={(e) => {
+              e.stopPropagation()
+              onSelectField(field)
+            }}
+          >
+            {field}
+          </button>,
+        )
+        if (idx + field.length < chunk.length) nodes.push(chunk.slice(idx + field.length))
+        return
+      }
+    }
+    nodes.push(chunk)
+  }
+
+  while ((match = LUA_TOKEN_RE.exec(text)) !== null) {
+    pushPlain(text.slice(cursor, match.index), 'p' + cursor)
+    const token = match[0]
+    let cls = 'tok-kw'
+    if (token[0] === '"') cls = 'tok-str'
+    else if (token.startsWith('--')) cls = 'tok-com'
+    else if (/^\d/.test(token)) cls = 'tok-num'
+    nodes.push(
+      <span key={'t' + match.index} className={cls}>
+        {token}
+      </span>,
+    )
+    cursor = match.index + token.length
+  }
+  pushPlain(text.slice(cursor), 'tail')
+  return nodes
+}
+
+function ReadingEngraving({ doc, selectedItem, measured }) {
+  if (selectedItem.key.length > 9 && !selectedItem.dimension) return null
+  if (selectedItem.dimension === 'w') {
+    return (
+      <div className="doc-engrave" aria-hidden="true">
+        <svg viewBox="0 0 140 90" width="114" height="74" fill="none">
+          <path d="M17 25H121V63H17Z" fill="#3b4035" stroke="#928568" />
+          <path d="M42 41h55M51 47h37" stroke="#b6a174" />
+          <path d="M17 4v16M121 4v16M17 12H48M90 12H121" stroke="#dcaf71" />
+          <text x="69" y="17" textAnchor="middle" fontSize="15" fill="#f4d3a4">
+            {measured.w}
+          </text>
+        </svg>
+      </div>
+    )
+  }
+  if (selectedItem.dimension === 'h') {
+    return (
+      <div className="doc-engrave" aria-hidden="true">
+        <svg viewBox="0 0 140 90" width="114" height="74" fill="none">
+          <path d="M17 25H100V63H17Z" fill="#3b4035" stroke="#928568" />
+          <path d="M36 41h46M43 47h32" stroke="#b6a174" />
+          <path d="M104 25H134M104 63H134M124 25V37M124 51V63" stroke="#dcaf71" />
+          <text x="124" y="49" textAnchor="middle" fontSize="14" fill="#f4d3a4">
+            {measured.h}
+          </text>
+        </svg>
+      </div>
+    )
+  }
+  if (selectedItem.dimension === 'size') {
+    return (
+      <div className="doc-engrave" aria-hidden="true">
+        <svg viewBox="0 0 140 90" width="114" height="74" fill="none">
+          <rect x="44" y="24" width="42" height="42" fill="#3b4035" stroke="#928568" />
+          <path d="M44 8v12M86 8v12M44 14H55M75 14H86" stroke="#dcaf71" />
+          <text x="65" y="18" textAnchor="middle" fontSize="13" fill="#f4d3a4">
+            {measured.w}
+          </text>
+        </svg>
+      </div>
+    )
+  }
   return (
-    <>
-      <h2>常用组合</h2>
-      <div className="grid">
-        {[
-          [
-            '样式 · Variants',
-            'variant',
-            ['primary', 'secondary', 'ghost', 'danger'],
-            ['主要', '次要', '取消', '移除'],
-          ],
-          ['状态 · States', 'state', ['default', 'hover', 'disabled'], ['默认', '悬停', '禁用']],
-        ].map(([title, prop, values, labels]) => (
-          <div key={prop} className="box">
-            <h3>{title}</h3>
-            <div className="sample">
-              {values.map((v, i) => (
-                <Action
-                  key={v}
-                  {...defaults}
-                  w={id === 'Button' ? 64 : 28}
-                  label={labels[i]}
-                  {...{ [prop]: v }}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
+    <div className="doc-engrave" aria-hidden="true">
+      <img src={`/art/plate-${doc.art || 'button'}.svg`} alt="" width={114} height={74} />
+    </div>
   )
 }
+
 export default function Playground({ entry }) {
   const [id, title, desc, defaults, event] = entry
-  const [o, set] = useState(defaults)
-  const [revision, bump] = useState(0)
-  const [skeleton, setSkeleton] = useState(false)
+  const doc = COMPONENT_DOCS[id]
+  const layoutMode = isLayout(id)
+  const prefix = useId()
+
+  const { notify } = useSession()
+
+  const [o, setO] = useState(defaults)
+  const [revision, setRevision] = useState(0)
+  const [showRuler, setShowRuler] = useState(true)
+  const [showGrid, setShowGrid] = useState(true)
+  const [codeMode, setCodeMode] = useState('full')
+  const [selectedKey, setSelectedKey] = useState(doc.defaultKey)
+  const [apiTab, setApiTab] = useState('参数')
+  const [copyStatus, setCopyStatus] = useState('idle')
+  const [searchDemoQuery, setSearchDemoQuery] = useState('')
+
+  const codeRef = useRef(null)
+  const readingRef = useRef(null)
+  const copyTimer = useRef(null)
+
+  useEffect(() => () => clearTimeout(copyTimer.current), [])
+
+  const measured = measureComponent(id, o)
+  const { raw: luaRaw, lines: luaLines } = buildCodeLines([id, title, desc, o, event], codeMode)
+  const lineByField = {}
+  for (const line of luaLines) {
+    if (line.field && !lineByField[line.field]) lineByField[line.field] = line.no
+  }
+
+  const selectedItem =
+    doc.items.find((item) => item.key === selectedKey) || doc.items[0]
+  const selectedInspection = inspectParam(id, selectedItem, o, event)
+  const selectedLineNo = lineByField[selectedItem.key] || 0
+
+  const availableTabs = ['参数', '回调', '方法'].filter((kind) =>
+    doc.items.some((item) => item.kind === kind),
+  )
+  const activeTab = availableTabs.includes(apiTab) ? apiTab : availableTabs[0]
+  const tabItems = doc.items.filter((item) => item.kind === activeTab)
+
+  const changedKeys = doc.items
+    .filter((item) => item.kind === '参数' && inspectParam(id, item, o, event).differsFromDefault)
+    .map((item) => item.key)
+
+  function selectItem(key, shouldScroll = false) {
+    const target = doc.items.find((item) => item.key === key)
+    if (!target) return
+    setSelectedKey(target.key)
+    setApiTab(target.kind)
+    if (shouldScroll && readingRef.current) {
+      const rect = readingRef.current.getBoundingClientRect()
+      if (rect.top < 64 || rect.top > window.innerHeight - 80) {
+        readingRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }
+    }
+  }
+
+  function updateField(key, rawValue) {
+    setO((prev) => {
+      const next = { ...prev }
+      const item = doc.items.find((it) => it.key === key)
+      if (
+        (key === 'icon' && !rawValue) ||
+        (key === 'state' && rawValue === 'default') ||
+        (key === 'animate' && rawValue === true) ||
+        (item?.omitWhenDefault && rawValue === item.defaultValue)
+      ) {
+        delete next[key]
+      } else {
+        next[key] = rawValue
+      }
+      return next
+    })
+  }
+
+  function revertField(item) {
+    if (!Object.hasOwn(item, 'defaultValue')) return
+    updateField(item.key, item.defaultValue)
+  }
+
+  function resetAll() {
+    setO(defaults)
+    setSelectedKey(doc.defaultKey)
+    setApiTab('参数')
+    setSearchDemoQuery('')
+    setRevision((r) => r + 1)
+  }
+
+  async function handleCopyLua() {
+    const result = await copyTextWithFallback(luaRaw, codeRef.current)
+    setCopyStatus(result)
+    clearTimeout(copyTimer.current)
+    copyTimer.current = setTimeout(() => setCopyStatus('idle'), 2200)
+    notify(result === 'copied' ? '已复制 Lua 代码' : '已选中代码，请按 ⌘C 或 Ctrl+C 复制')
+  }
+
+  const isAtInitial = JSON.stringify(defaults) === JSON.stringify(o)
+  const layoutMeta = layoutSummary(id, o)
+
+  const layoutEditors = layoutMode
+    ? [
+        { key: 'header', label: '标题栏', type: 'boolean' },
+        { key: 'toolbar', label: '工具栏', type: 'boolean' },
+        { key: 'sidebar', label: '侧边导航', type: 'boolean' },
+        { key: 'footer', label: '状态栏', type: 'boolean' },
+        ...(o.sidebar ? [{ key: 'right', label: '导航靠右', type: 'boolean' }] : []),
+        ...(o.sidebar && o.toolbar
+          ? [{ key: 'fullToolbar', label: '通栏工具栏', type: 'boolean' }]
+          : []),
+        { key: 'w', label: '宽', type: 'number', min: 320, max: 620 },
+        { key: 'h', label: '高', type: 'number', min: 160, max: 420 },
+      ]
+    : doc.editors || []
+
+  const demoOpts = id === 'SearchBox' ? { ...o, onChange: setSearchDemoQuery } : o
+  const demoKey = revision + ':' + JSON.stringify(o)
+
+  const filteredActivities = SEARCH_ACTIVITIES.filter((name) =>
+    name.includes(searchDemoQuery.trim()),
+  )
+
+  const widthTracked =
+    selectedItem.dimension === 'w' || selectedItem.dimension === 'size'
+  const heightTracked =
+    selectedItem.dimension === 'h' || selectedItem.dimension === 'size'
+
+  const sliderMin =
+    selectedItem.key === 'value' && id === 'Slider'
+      ? (o.min ?? 0)
+      : selectedItem.min
+  const sliderMax =
+    selectedItem.key === 'value' && id === 'Slider'
+      ? (o.max ?? 100)
+      : selectedItem.max
+  const hasRangeSlider =
+    typeof sliderMin === 'number' &&
+    typeof sliderMax === 'number' &&
+    typeof o[selectedItem.key] === 'number'
+
+  const readingCurrentVal =
+    selectedItem.key === 'state'
+      ? o.state || 'default'
+      : selectedItem.key === 'icon'
+        ? o.icon || ''
+        : selectedItem.key === 'animate'
+          ? o.animate ?? true
+          : selectedItem.key === 'pressFeedback'
+            ? o.pressFeedback ?? true
+            : selectedItem.key === 'interactive'
+              ? o.interactive ?? true
+              : selectedItem.key === 'pulseOnClick'
+                ? o.pulseOnClick ?? (o.icon === 'refresh')
+                : o[selectedItem.key]
+
+  const readingDescription =
+    selectedItem.choiceNotes?.[String(readingCurrentVal)] || selectedItem.desc
+
   return (
     <>
-      <Stage {...{ id, title, o, defaults, revision }}>
-        <Editors
-          key={revision}
-          id={id}
-          o={o}
-          set={set}
-          reset={() => {
-            set(defaults)
-            bump(revision + 1)
-          }}
-        />
-      </Stage>
-      {isAction(id) && <Combinations id={id} defaults={defaults} />}
-      {isLayout(id) && (
-        <div className="row mode-tabs layout-source" role="group" aria-label="代码内容">
-          {['完整示例', '仅窗口骨架'].map((label, i) => (
+      <section className="doc-preview" aria-label="组件预览与调参">
+        <div className="doc-tools">
+          <div className="doc-tool-actions">
             <button
               type="button"
-              key={label}
-              className={skeleton === !!i ? 'picked' : ''}
-              aria-pressed={skeleton === !!i}
-              onClick={() => setSkeleton(!!i)}
+              className="doc-tool-btn"
+              aria-pressed={showRuler}
+              onClick={() => setShowRuler((v) => !v)}
             >
-              {label}
+              {showRuler ? '标尺 ✓' : '标尺'}
             </button>
-          ))}
+            <button
+              type="button"
+              className="doc-tool-btn"
+              aria-pressed={showGrid}
+              onClick={() => setShowGrid((v) => !v)}
+            >
+              {showGrid ? '网格 ✓' : '网格'}
+            </button>
+          </div>
+          <button type="button" className="doc-tool-btn" onClick={resetAll}>
+            重置 ↺
+          </button>
         </div>
-      )}
-      <Code title="Lua 接入代码" source={example([id, title, desc, o, event], skeleton)} />
-      {!['Tooltip', 'MinimapButton', 'ContextMenu'].includes(id) && (
+
+        <div
+          className={
+            'doc-well' + (!showRuler ? ' nolines' : '') + (showGrid ? '' : ' nogrid')
+          }
+        >
+          <div className="doc-rx" aria-hidden="true">
+            {X_TICKS.map((n) => (
+              <span key={n} style={{ left: n + 2, top: 3 }}>
+                {n}
+              </span>
+            ))}
+          </div>
+          <div className="doc-ry" aria-hidden="true">
+            {Y_TICKS.map((n) => (
+              <span key={n} style={{ top: n + 2, right: 6 }}>
+                {n}
+              </span>
+            ))}
+          </div>
+          <span className="doc-cross" aria-hidden="true">
+            +
+          </span>
+
+          <GameSurface className="doc-screen stage">
+            <div className="doc-measure">
+              <span className={'doc-width' + (widthTracked ? ' track' : '')}>
+                {measured.w} ui
+              </span>
+              <span className={'doc-height' + (heightTracked ? ' track' : '')}>
+                {measured.h} ui
+              </span>
+              <div className="sample">
+                <Demo key={demoKey} id={id} o={demoOpts} />
+              </div>
+            </div>
+          </GameSurface>
+        </div>
+
+        {layoutEditors.length > 0 && (
+          <div className="doc-fields">
+            {layoutEditors.map((ed) => {
+              const inputId = prefix + '-' + ed.key
+              const docItem = doc.items.find((item) => item.key === ed.key)
+              const status = docItem
+                ? inspectParam(id, docItem, o, event)
+                : { differsFromDefault: false }
+              const tracked = selectedKey === ed.key
+
+              if (ed.type === 'select') {
+                const curVal =
+                  ed.key === 'state'
+                    ? o.state || 'default'
+                    : o[ed.key] ?? ed.options[0]
+                return (
+                  <div key={ed.key} className="doc-field-cell">
+                    <label htmlFor={inputId} className="doc-field-label">
+                      {ed.label}
+                    </label>
+                    <DocSelect
+                      id={inputId}
+                      label={ed.label}
+                      value={curVal}
+                      options={ed.options}
+                      labels={docItem?.choiceLabels}
+                      changed={status.differsFromDefault}
+                      tracked={tracked}
+                      onFocus={() => selectItem(ed.key)}
+                      onChange={(val) =>
+                        updateField(ed.key, ed.numeric ? Number(val) : val)
+                      }
+                    />
+                  </div>
+                )
+              }
+
+              if (ed.type === 'boolean') {
+                const checked = Boolean(o[ed.key])
+                return (
+                  <div key={ed.key} className="doc-field-cell">
+                    <span className="doc-field-label">{ed.label}</span>
+                    <button
+                      type="button"
+                      className="doc-bool-toggle"
+                      aria-pressed={checked}
+                      onFocus={() => docItem && selectItem(ed.key)}
+                      onClick={() => {
+                        if (docItem) selectItem(ed.key)
+                        updateField(ed.key, !checked)
+                      }}
+                    >
+                      <span className="doc-bool-dot" aria-hidden="true" />
+                      <span>{checked ? '开启' : '关闭'}</span>
+                    </button>
+                  </div>
+                )
+              }
+
+              if (ed.type === 'number') {
+                const min = ed.key === 'value' && id === 'Slider' ? (o.min ?? 0) : ed.min
+                const max = ed.key === 'value' && id === 'Slider' ? (o.max ?? 100) : ed.max
+                return (
+                  <label key={ed.key} className="doc-field-cell">
+                    <span className="doc-field-label">{ed.label}</span>
+                    <NumField
+                      id={inputId}
+                      min={min}
+                      max={max}
+                      value={o[ed.key]}
+                      className={
+                        'doc-field-input' +
+                        (status.differsFromDefault ? ' changed' : '') +
+                        (tracked ? ' track' : '')
+                      }
+                      onFocus={() => selectItem(ed.key)}
+                      onChange={(num) => updateField(ed.key, num)}
+                    />
+                  </label>
+                )
+              }
+
+              return (
+                <label key={ed.key} className="doc-field-cell">
+                  <span className="doc-field-label">{ed.label}</span>
+                  <input
+                    id={inputId}
+                    type="text"
+                    maxLength={ed.maxLength || 32}
+                    value={o[ed.key] ?? ''}
+                    className={
+                      'doc-field-input' +
+                      (status.differsFromDefault ? ' changed' : '') +
+                      (tracked ? ' track' : '')
+                    }
+                    onFocus={() => selectItem(ed.key)}
+                    onChange={(e) => updateField(ed.key, e.target.value)}
+                  />
+                </label>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      <div className="doc-foot">
+        <code>/sui {id}</code>
+        <span>
+          {isAtInitial
+            ? PREVIEW_NOTES[id] || measured.note || '在游戏中对照初始示例（标尺为游戏 UI 单位，非物理像素）'
+            : '参数已调整，游戏命令仍使用初始示例；标尺为游戏 UI 单位'}
+        </span>
+        <small className="doc-foot-diff">
+          {changedKeys.length
+            ? '偏离 Lua 默认值：' + changedKeys.join(' · ')
+            : '当前参数与 Lua 默认值一致'}
+        </small>
+      </div>
+
+      {doc.showVariants && (
         <>
-          <h2>参数说明</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>参数</th>
-                <th>类型</th>
-                <th>示例值</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(isLayout(id) ? layoutOptions(id, o) : { x: 0, y: 0, ...o }).map(
-                ([k, v]) => (
-                  <tr key={k}>
-                    <td>{k}</td>
-                    <td>{typeof v === 'object' ? 'table' : typeof v}</td>
-                    <td>{lua(v)}</td>
-                  </tr>
-                ),
-              )}
-              {event && (
-                <tr>
-                  <td>{event}</td>
-                  <td>function</td>
-                  <td>{events[event]}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          <h2>样式与状态</h2>
+          <GameSurface className="doc-samples">
+            <div className="doc-sample-col">
+              <div className="doc-sample-group">
+                {BUTTON_VARIANTS.map((variant, idx) => (
+                  <button
+                    key={variant}
+                    type="button"
+                    aria-label={'预览 ' + variant + ' 样式'}
+                    onClick={() => {
+                      updateField('variant', variant)
+                      updateField('state', 'default')
+                      selectItem('variant')
+                    }}
+                  >
+                    <ButtonSwatch
+                      variant={variant}
+                      state="default"
+                      icon={id === 'IconButton' ? o.icon || 'refresh' : undefined}
+                      iconOnly={id === 'IconButton'}
+                      label={['主要', '次要', '取消', '移除'][idx]}
+                      w={id === 'IconButton' ? 28 : 66}
+                      h={25}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="doc-sample-labels">
+                {BUTTON_VARIANTS.map((variant) => (
+                  <small key={variant}>{variant}</small>
+                ))}
+              </div>
+            </div>
+
+            <div className="doc-sample-col">
+              <div className="doc-sample-group">
+                {BUTTON_STATES.map((st, idx) => (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-label={'预览 ' + st + ' 状态'}
+                    onClick={() => {
+                      if (id === 'Button') updateField('variant', 'primary')
+                      updateField('state', st)
+                      selectItem('state')
+                    }}
+                  >
+                    <ButtonSwatch
+                      variant={id === 'Button' ? 'primary' : o.variant || 'secondary'}
+                      state={st}
+                      icon={id === 'IconButton' ? o.icon || 'refresh' : undefined}
+                      iconOnly={id === 'IconButton'}
+                      label={['默认', '悬停', '忙碌', '禁用'][idx]}
+                      w={id === 'IconButton' ? 28 : 66}
+                      h={25}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="doc-sample-labels">
+                {BUTTON_STATES.map((st) => (
+                  <small key={st}>{st}</small>
+                ))}
+              </div>
+            </div>
+          </GameSurface>
         </>
       )}
+
+      {doc.liveFilterDemo && (
+        <div className="doc-live-strip" aria-live="polite">
+          <strong>列表筛选联动</strong>
+          <div className="doc-live-hits">
+            {filteredActivities.length ? (
+              filteredActivities.map((item) => <span key={item}>{item}</span>)
+            ) : (
+              <span className="empty">没有匹配「{searchDemoQuery}」的活动</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {doc.statusTones && (
+        <GameSurface className="doc-tone-strip">
+          {doc.statusTones.map(([tone, label]) => {
+            const colorMap = {
+              success: 'var(--success)',
+              info: 'var(--textMuted)',
+              busy: 'var(--accentBright)',
+              warning: 'var(--warning)',
+              danger: 'var(--danger)',
+            }
+            const dotMap = {
+              success: 'var(--success)',
+              info: 'var(--textMuted)',
+              busy: 'var(--accent)',
+              warning: 'var(--warning)',
+              danger: 'var(--danger)',
+            }
+            return (
+              <div key={tone} className="doc-tone-cell">
+                <div className="status-badge" style={{ height: 22 }}>
+                  <span className="status-divider" aria-hidden="true" />
+                  <span
+                    className="status-dot"
+                    aria-hidden="true"
+                    style={{ background: dotMap[tone], boxShadow: 'none' }}
+                  />
+                  <span className="status-text" style={{ color: colorMap[tone] }}>
+                    {label}
+                  </span>
+                </div>
+                <small>{tone}</small>
+              </div>
+            )
+          })}
+        </GameSurface>
+      )}
+
+      {layoutMeta && (
+        <div className="doc-live-strip">
+          <strong>区域分配顺序</strong>
+          <span>
+            {layoutMeta.order.length ? layoutMeta.order.join(' → ') : '仅边框（无停靠区）'}
+          </span>
+          <code>
+            content: {layoutMeta.contentW} × {layoutMeta.contentH} ui
+          </code>
+        </div>
+      )}
+
+      {doc.note && <div className="doc-tip">{doc.note}</div>}
+
+      <section className="doc-bench" aria-label="Lua 用法与 API 参考">
+        <div className="doc-bench-top">
+          <h2>Lua 用法</h2>
+          <i aria-hidden="true" />
+          <code>{doc.apiName}</code>
+        </div>
+
+        <div className="doc-pair">
+          <div className="doc-editor">
+            <div className="doc-strip">
+              <button
+                type="button"
+                aria-pressed={codeMode === 'full'}
+                onClick={() => setCodeMode('full')}
+              >
+                完整示例
+              </button>
+              <button
+                type="button"
+                aria-pressed={codeMode === 'call'}
+                onClick={() => setCodeMode('call')}
+              >
+                核心调用
+              </button>
+              {layoutMode && (
+                <button
+                  type="button"
+                  aria-pressed={codeMode === 'skeleton'}
+                  onClick={() => setCodeMode('skeleton')}
+                >
+                  仅窗口骨架
+                </button>
+              )}
+              <button type="button" className="doc-copy" onClick={handleCopyLua}>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M5 5h9v10H5zM2 11H1V1h9v2" />
+                </svg>
+                {copyStatus === 'copied'
+                  ? '已复制 ✓'
+                  : copyStatus === 'selected'
+                    ? '已选中，手动复制'
+                    : '复制代码'}
+              </button>
+            </div>
+
+            <pre className="doc-lua-pre" data-lua-source="true">
+              <code ref={codeRef}>
+                {luaLines.map((line) => {
+                  const lit = Boolean(line.field) && line.field === selectedItem.key
+                  const mod = Boolean(line.field) && changedKeys.includes(line.field)
+                  return (
+                    <span
+                      key={line.no}
+                      data-no={String(line.no).padStart(2, '0')}
+                      className={
+                        'doc-ln' +
+                        (line.field ? ' has-field' : '') +
+                        (lit ? ' lit' : '') +
+                        (mod ? ' mod' : '')
+                      }
+                      onClick={line.field ? () => selectItem(line.field) : undefined}
+                    >
+                      {renderLuaTokens(line.text, line.field, (k) => selectItem(k))}
+                      {'\n'}
+                    </span>
+                  )
+                })}
+              </code>
+            </pre>
+          </div>
+
+          <div ref={readingRef} className="doc-reading" aria-live="polite">
+            <ReadingEngraving doc={doc} selectedItem={selectedItem} measured={measured} />
+            <div className="doc-eyebrow">
+              <span>
+                {selectedLineNo
+                  ? 'L' + String(selectedLineNo).padStart(2, '0')
+                  : selectedItem.kind === '方法'
+                    ? '实例方法'
+                    : selectedItem.kind}
+              </span>
+              {'　'}
+              {selectedItem.label}
+            </div>
+            <div
+              className={
+                'doc-key' + (selectedItem.key.length > 9 ? ' long' : '')
+              }
+            >
+              {selectedItem.key}
+            </div>
+            <small className="doc-type">{selectedItem.type}</small>
+
+            {selectedItem.kind !== '方法' && (
+              <div className="doc-numbers">
+                <span>
+                  默认
+                  <b>{selectedItem.defaultText}</b>
+                </span>
+                <span>
+                  当前
+                  <b>{selectedInspection.currentText}</b>
+                </span>
+              </div>
+            )}
+
+            {(id === 'Button' || id === 'IconButton') &&
+              (selectedItem.key === 'variant' || selectedItem.key === 'state') && (
+                <GameSurface className="doc-choice">
+                  {(selectedItem.key === 'variant' ? BUTTON_VARIANTS : BUTTON_STATES).map(
+                    (choice) => {
+                      const active = String(readingCurrentVal) === choice
+                      const caption = selectedItem.choiceCaptions?.[choice] || choice
+                      return (
+                        <button
+                          key={choice}
+                          type="button"
+                          className="doc-choice-btn"
+                          aria-pressed={active}
+                          onClick={() => updateField(selectedItem.key, choice)}
+                        >
+                          <ButtonSwatch
+                            variant={
+                              selectedItem.key === 'variant'
+                                ? choice
+                                : id === 'Button'
+                                  ? 'primary'
+                                  : o.variant || 'secondary'
+                            }
+                            state={selectedItem.key === 'state' ? choice : 'default'}
+                            icon={id === 'IconButton' ? o.icon || 'refresh' : undefined}
+                            iconOnly={id === 'IconButton'}
+                            label={caption}
+                            w={id === 'IconButton' ? 28 : 76}
+                            h={25}
+                          />
+                          <span>{choice}</span>
+                        </button>
+                      )
+                    },
+                  )}
+                </GameSurface>
+              )}
+
+            {selectedItem.choices &&
+              !(
+                (id === 'Button' || id === 'IconButton') &&
+                (selectedItem.key === 'variant' || selectedItem.key === 'state')
+              ) && (
+                <div className="doc-pill-choices">
+                  {selectedItem.choices.map((choice) => {
+                    const str = String(choice)
+                    const active = String(readingCurrentVal ?? '') === str
+                    const label = selectedItem.choiceLabels?.[str] ?? (str || '无')
+                    return (
+                      <button
+                        key={str}
+                        type="button"
+                        className="doc-pill-btn"
+                        aria-pressed={active}
+                        onClick={() => updateField(selectedItem.key, choice)}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+            {selectedItem.boolToggle && (
+              <div className="doc-pill-choices">
+                {[true, false].map((flag) => (
+                  <button
+                    key={String(flag)}
+                    type="button"
+                    className="doc-pill-btn"
+                    aria-pressed={Boolean(readingCurrentVal) === flag}
+                    onClick={() => updateField(selectedItem.key, flag)}
+                  >
+                    {String(flag)}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {selectedItem.toggleKey && (
+              <div className="doc-pill-choices">
+                {[true, false].map((flag) => (
+                  <button
+                    key={String(flag)}
+                    type="button"
+                    className="doc-pill-btn"
+                    aria-pressed={Boolean(o[selectedItem.toggleKey]) === flag}
+                    onClick={() => updateField(selectedItem.toggleKey, flag)}
+                  >
+                    {flag ? '启用区域' : '隐藏区域'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {hasRangeSlider && (
+              <>
+                {selectedItem.dimension && (
+                  <GameSurface className="doc-sketch">
+                    {id === 'Button' || id === 'IconButton' ? (
+                      <ButtonSwatch
+                        variant={o.variant || 'primary'}
+                        state={o.state || 'default'}
+                        icon={o.icon}
+                        iconOnly={id === 'IconButton'}
+                        label={o.label || '按钮'}
+                        w={Math.min(measured.w, 190)}
+                        h={Math.min(measured.h, 64)}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: Math.min(180, Math.max(24, Math.round(measured.w * 0.48))),
+                          height: Math.min(54, Math.max(12, Math.round(measured.h * 0.48))),
+                          border: '1px solid #c8a86b',
+                          background: '#24211c',
+                        }}
+                      />
+                    )}
+                    <small>
+                      {measured.w} × {measured.h} ui
+                    </small>
+                  </GameSurface>
+                )}
+                <input
+                  type="range"
+                  className="doc-range"
+                  aria-label={'调整' + selectedItem.label}
+                  min={sliderMin}
+                  max={sliderMax}
+                  step={selectedItem.key === 'value' && id === 'Slider' ? o.step || 1 : 1}
+                  value={o[selectedItem.key]}
+                  onChange={(e) => updateField(selectedItem.key, Number(e.target.value))}
+                />
+              </>
+            )}
+
+            {selectedItem.kind === '方法' ? (
+              <>
+                <code className="doc-usage-code">{selectedItem.usage}</code>
+                <p>{selectedItem.desc}</p>
+              </>
+            ) : (
+              <p>{readingDescription}</p>
+            )}
+
+            {selectedInspection.canRevert && (
+              <button
+                type="button"
+                className="doc-revert"
+                onClick={() => revertField(selectedItem)}
+              >
+                ↶　恢复 Lua 默认值
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="doc-apirow">
+          <h2>API 参考</h2>
+          <div className="doc-strip" role="tablist" aria-label="API 分类">
+            {availableTabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                aria-pressed={activeTab === tab}
+                onClick={() => {
+                  setApiTab(tab)
+                  const first = doc.items.find((item) => item.kind === tab)
+                  if (first) setSelectedKey(first.key)
+                }}
+              >
+                {tab === '方法' ? '实例方法' : tab}
+              </button>
+            ))}
+          </div>
+          <small>
+            {activeTab === '方法' ? '点选方法查看调用示例' : '默认值 → 当前值'}
+          </small>
+        </div>
+
+        <div className="doc-catalog">
+          {tabItems.map((item) => {
+            const info = inspectParam(id, item, o, event)
+            const ln = lineByField[item.key] || 0
+            const active = item.key === selectedItem.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                className="doc-catalog-row"
+                aria-pressed={active}
+                onClick={() => selectItem(item.key, true)}
+              >
+                <code>{item.key}</code>
+                <small>{item.type}</small>
+                <span>{item.label}</span>
+                <span className="doc-idxval">
+                  {item.kind === '方法' ? (
+                    item.usage
+                  ) : (
+                    <Fragment>
+                      {item.defaultText}
+                      {info.differsFromDefault && (
+                        <>
+                          {'　→　'}
+                          <em>{info.currentText}</em>
+                        </>
+                      )}
+                    </Fragment>
+                  )}
+                </span>
+                <small className="doc-idx-ln">
+                  {ln ? 'L' + String(ln).padStart(2, '0') : '—'}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+      </section>
     </>
   )
 }

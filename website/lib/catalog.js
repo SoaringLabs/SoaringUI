@@ -59,12 +59,12 @@ function example([id,, ,options,event],skeleton=false){
  let kind=id==='IconButton'?'Button':id
  const o={x:0,y:0,...options}
  if(id==='IconButton'||id==='Button'){
-   o.pressFeedback=true
-   if(o.icon==='refresh')o.pulseOnClick=true
+   if(o.pressFeedback===undefined)o.pressFeedback=true
+   if(o.icon==='refresh'&&o.pulseOnClick===undefined)o.pulseOnClick=true
  }
  let after='',handler='function(...)\n        -- 在这里处理业务逻辑\n    end'
- if(['ClassIcon','RoleIcon','Loading'].includes(id))o.interactive=true
- if(id==='ContextMenu')o.colorMotion='row'
+ if(['ClassIcon','RoleIcon','Loading'].includes(id)&&o.interactive===undefined)o.interactive=true
+ if(id==='ContextMenu'&&o.colorMotion===undefined)o.colorMotion='row'
  if(id==='ToggleChip') handler='function() control:SetChecked(not control:GetChecked()) end'
  if(id==='StatusBadge')after='control:SetStatus("已同步", "success")'
  if(id==='RoleCounts')after='control:SetCounts({ TANK=1, HEALER=2, DAMAGER=7 })'

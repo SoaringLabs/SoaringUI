@@ -1,4 +1,5 @@
 import Content from '../components/Content'
+
 export default function Home() {
-  return <Content id="Button" />
+  return <Content id="Home" />
 }
