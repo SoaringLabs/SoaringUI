@@ -9,6 +9,8 @@ assert.equal(componentRoutes.length, catalog.length)
 function verify(path, text) {
   const file = dest + (path === '/' ? 'index' : path.slice(1)) + '.html'
   const source = fs.readFileSync(file, 'utf8').replaceAll('<!-- -->', '')
+  const canonical = source.match(/rel="canonical" href="([^"]+)"/)?.[1]
+  assert.equal(new URL(canonical).href, 'https://wow-ui.soaring-labs.com' + path)
   assert(source.includes(text), path + ' missing ' + text)
   assert(!source.includes('NEXT_HTTP_ERROR_FALLBACK;404</title>'))
   return source

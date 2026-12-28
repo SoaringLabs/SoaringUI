@@ -16,6 +16,7 @@ export async function generateMetadata({ params }) {
   const id = await resolveId(params)
   return {
     title: pageTitle(id),
+    alternates: { canonical: paths[id] },
     description: `魔兽世界插件 UI 组件库 SoaringUI · ${components[id]?.[2] || pageTitle(id)}`,
   }
 }
