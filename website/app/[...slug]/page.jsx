@@ -1,0 +1,25 @@
+import { notFound } from 'next/navigation'
+import { paths, idForPath, pageTitle, components } from '../../lib/pages'
+import Content from '../../components/Content'
+
+export const dynamicParams = false
+export function generateStaticParams() {
+  return Object.values(paths).map((path) => ({ slug: path.slice(1).split('/') }))
+}
+async function resolveId(params) {
+  const { slug } = await params
+  const id = idForPath['/' + slug.join('/')]
+  if (!id) notFound()
+  return id
+}
+export async function generateMetadata({ params }) {
+  const id = await resolveId(params)
+  return {
+    title: pageTitle(id),
+    description: components[id]?.[2] || pageTitle(id) + ' · SoaringUI 魔兽世界插件设计系统',
+  }
+}
+export default async function Page({ params }) {
+  const id = await resolveId(params)
+  return <Content key={id} id={id} />
+}

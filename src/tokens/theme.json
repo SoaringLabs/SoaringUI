@@ -1,0 +1,723 @@
+{
+  "buttons": {
+    "danger": {
+      "default": {
+        "bg": "transparent",
+        "border": "transparent",
+        "icon": "danger",
+        "text": "danger"
+      },
+      "disabled": {
+        "bg": "transparent",
+        "border": "transparent",
+        "icon": "textFaint",
+        "text": "textFaint"
+      },
+      "hover": {
+        "bg": "dangerSoft",
+        "border": "transparent",
+        "icon": "dangerBright",
+        "text": "dangerBright"
+      }
+    },
+    "footerEntry": {
+      "active": {
+        "bg": "bgControlActive",
+        "border": "accentBorder",
+        "icon": "accentBright",
+        "text": "accentBright"
+      },
+      "activeHover": {
+        "bg": "accentSoft",
+        "border": "borderFocus",
+        "icon": "textPrimary",
+        "text": "textPrimary"
+      },
+      "default": {
+        "bg": "transparent",
+        "border": "transparent",
+        "icon": "textMuted",
+        "text": "textMuted"
+      },
+      "disabled": {
+        "bg": "transparent",
+        "border": "transparent",
+        "icon": "textDisabled",
+        "text": "textDisabled"
+      },
+      "hover": {
+        "bg": "bgControl",
+        "border": "borderControlHover",
+        "icon": "textPrimary",
+        "text": "textPrimary"
+      }
+    },
+    "ghost": {
+      "active": {
+        "bg": "accentTint",
+        "border": "transparent",
+        "text": "accent"
+      },
+      "activeHover": {
+        "bg": "accentSoft",
+        "border": "accentBorder",
+        "text": "accentBright"
+      },
+      "default": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "textMuted"
+      },
+      "disabled": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "textDisabled"
+      },
+      "hover": {
+        "bg": "ghostHover",
+        "border": "ghostBorderHover",
+        "text": "textPrimary"
+      }
+    },
+    "menuItem": {
+      "active": {
+        "bg": "accentSoft",
+        "border": "transparent",
+        "text": "accentBright"
+      },
+      "activeHover": {
+        "bg": "accentSoft",
+        "border": "transparent",
+        "text": "textPrimary"
+      },
+      "default": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "textSecondary"
+      },
+      "disabled": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "textFaint"
+      },
+      "hover": {
+        "bg": "ghostHover",
+        "border": "transparent",
+        "text": "textPrimary"
+      }
+    },
+    "menuItemDanger": {
+      "default": {
+        "bg": "transparent",
+        "border": "transparent",
+        "icon": "danger",
+        "text": "danger"
+      },
+      "disabled": {
+        "bg": "transparent",
+        "border": "transparent",
+        "icon": "textFaint",
+        "text": "textFaint"
+      },
+      "hover": {
+        "bg": "dangerSoft",
+        "border": "transparent",
+        "icon": "dangerBright",
+        "text": "dangerBright"
+      }
+    },
+    "primary": {
+      "busy": {
+        "bg": "bgControlSubtle",
+        "border": "accentBorder",
+        "text": "accent"
+      },
+      "default": {
+        "bg": "bgControlActive",
+        "border": "borderControlHover",
+        "text": "accentBright"
+      },
+      "disabled": {
+        "bg": "bgControlSubtle",
+        "border": "borderSubtle",
+        "text": "textDisabled"
+      },
+      "hover": {
+        "bg": "accentSoft",
+        "border": "borderFocus",
+        "text": "textPrimary"
+      }
+    },
+    "rowAction": {
+      "active": {
+        "bg": "accentSoft",
+        "border": "borderFocus",
+        "text": "accentBright"
+      },
+      "contacted": {
+        "bg": "successBg",
+        "border": "successBorder",
+        "text": "success"
+      },
+      "contactedHover": {
+        "bg": "successHover",
+        "border": "success",
+        "text": "successBright"
+      },
+      "default": {
+        "bg": "transparent",
+        "border": "borderSubtle",
+        "text": "textMuted"
+      },
+      "disabled": {
+        "bg": "transparent",
+        "border": "borderRow",
+        "text": "textDisabled"
+      },
+      "hover": {
+        "bg": "accentSoft",
+        "border": "borderFocus",
+        "text": "textPrimary"
+      },
+      "parentHover": {
+        "bg": "accentTint",
+        "border": "accentBorder",
+        "text": "accentBright"
+      },
+      "pinned": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "accentDim"
+      }
+    },
+    "secondary": {
+      "active": {
+        "bg": "bgControlActive",
+        "border": "borderFocus",
+        "text": "accentBright"
+      },
+      "default": {
+        "bg": "bgControl",
+        "border": "borderControl",
+        "text": "textSecondary"
+      },
+      "disabled": {
+        "bg": "bgControlSubtle",
+        "border": "borderSubtle",
+        "text": "textDisabled"
+      },
+      "hover": {
+        "bg": "bgControlHover",
+        "border": "borderControlHover",
+        "text": "textPrimary"
+      }
+    },
+    "segment": {
+      "active": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "accentBright"
+      },
+      "default": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "textMuted"
+      },
+      "hover": {
+        "bg": "transparent",
+        "border": "transparent",
+        "text": "textPrimary"
+      }
+    }
+  },
+  "color": {
+    "accent": [
+      "#c8a86b",
+      1
+    ],
+    "accentBorder": [
+      "#c8a86b",
+      0.44
+    ],
+    "accentBright": [
+      "#ead4a4",
+      1
+    ],
+    "accentDim": [
+      "#927b52",
+      1
+    ],
+    "accentSoft": [
+      "#c8a86b",
+      0.14
+    ],
+    "accentTint": [
+      "#c8a86b",
+      0.08
+    ],
+    "bgColHead": [
+      "#141311",
+      1
+    ],
+    "bgControl": [
+      "#24211c",
+      1
+    ],
+    "bgControlActive": [
+      "#332b1f",
+      1
+    ],
+    "bgControlHover": [
+      "#2e2922",
+      1
+    ],
+    "bgControlSubtle": [
+      "#171512",
+      1
+    ],
+    "bgDropdown": [
+      "#1c1a17",
+      0.99
+    ],
+    "bgEmblem": [
+      "#14120f",
+      1
+    ],
+    "bgFooter": [
+      "#151412",
+      1
+    ],
+    "bgFrame": [
+      "#181715",
+      0.98
+    ],
+    "bgInput": [
+      "#12110f",
+      1
+    ],
+    "bgShadow": [
+      "#080706",
+      0.55
+    ],
+    "bgTitlebar": [
+      "#211f1b",
+      1
+    ],
+    "bgToolbar": [
+      "#1c1a17",
+      1
+    ],
+    "bgTooltip": [
+      "#191714",
+      0.98
+    ],
+    "borderControl": [
+      "#342e26",
+      0.82
+    ],
+    "borderControlHover": [
+      "#786445",
+      0.84
+    ],
+    "borderCorner": [
+      "#c8a86b",
+      0.28
+    ],
+    "borderDropdown": [
+      "#433a2d",
+      0.9
+    ],
+    "borderFocus": [
+      "#c8a86b",
+      0.72
+    ],
+    "borderFrame": [
+      "#3b342a",
+      0.86
+    ],
+    "borderRow": [
+      "#24211c",
+      0.58
+    ],
+    "borderRowPinned": [
+      "#5a4b33",
+      0.48
+    ],
+    "borderSubtle": [
+      "#2b2721",
+      0.74
+    ],
+    "borderTooltip": [
+      "#443b2e",
+      0.88
+    ],
+    "countText": [
+      "#fffaf0",
+      1
+    ],
+    "danger": [
+      "#d1776e",
+      1
+    ],
+    "dangerBright": [
+      "#e4958d",
+      1
+    ],
+    "dangerSoft": [
+      "#d1776e",
+      0.12
+    ],
+    "delistedStatus": [
+      "#a9a8a6",
+      1
+    ],
+    "delistedText": [
+      "#898989",
+      1
+    ],
+    "dimMask": [
+      "#080706",
+      1
+    ],
+    "ghostBorderHover": [
+      "#f0e4cc",
+      0.12
+    ],
+    "ghostHover": [
+      "#f0e4cc",
+      0.055
+    ],
+    "pinBg": [
+      "#c8a86b",
+      0.06
+    ],
+    "pinBgChecked": [
+      "#c8a86b",
+      0.1
+    ],
+    "pinBgHover": [
+      "#c8a86b",
+      0.22
+    ],
+    "pinBorder": [
+      "#927b52",
+      0.36
+    ],
+    "pinBorderRow": [
+      "#c8a86b",
+      0.5
+    ],
+    "pinIcon": [
+      "#b8965d",
+      1
+    ],
+    "raidAvailable": [
+      "#3edc47",
+      1
+    ],
+    "raidDefeated": [
+      "#e83c37",
+      1
+    ],
+    "rowAccentFresh": [
+      "#c8a86b",
+      0.72
+    ],
+    "rowAccentHover": [
+      "#c8a86b",
+      0.5
+    ],
+    "rowAccentPinned": [
+      "#c8a86b",
+      0.95
+    ],
+    "rowBg": [
+      "#181715",
+      0
+    ],
+    "rowDelisted": [
+      "#161616",
+      1
+    ],
+    "rowFresh": [
+      "#222019",
+      1
+    ],
+    "rowFreshHover": [
+      "#2b271e",
+      1
+    ],
+    "rowHover": [
+      "#23201b",
+      1
+    ],
+    "rowPinned": [
+      "#252017",
+      1
+    ],
+    "rowPinnedHover": [
+      "#2e271c",
+      1
+    ],
+    "scrollThumb": [
+      "#7d6b4f",
+      0.58
+    ],
+    "scrollThumbHover": [
+      "#ab9266",
+      0.84
+    ],
+    "scrollTrack": [
+      "#141311",
+      0.55
+    ],
+    "segmentGold": [
+      "#574225",
+      1
+    ],
+    "segmentIdle": [
+      "#3b352d",
+      1
+    ],
+    "segmentRim": [
+      "#9d7946",
+      1
+    ],
+    "success": [
+      "#7bb88e",
+      1
+    ],
+    "successBg": [
+      "#7bb88e",
+      0.11
+    ],
+    "successBorder": [
+      "#7bb88e",
+      0.4
+    ],
+    "successBright": [
+      "#9ad4ac",
+      1
+    ],
+    "successHover": [
+      "#7bb88e",
+      0.17
+    ],
+    "textDisabled": [
+      "#585249",
+      1
+    ],
+    "textFaint": [
+      "#666056",
+      1
+    ],
+    "textMuted": [
+      "#948d81",
+      1
+    ],
+    "textPrimary": [
+      "#ece7de",
+      1
+    ],
+    "textSecondary": [
+      "#cac2b5",
+      1
+    ],
+    "tooltipRule": [
+      "#332d25",
+      0.72
+    ],
+    "transparent": [
+      "#000000",
+      0
+    ],
+    "warning": [
+      "#d8a062",
+      1
+    ]
+  },
+  "motion": {
+    "control": 0.08,
+    "menu": 0.14,
+    "panel": 0.12,
+    "refreshStop": 0.36,
+    "refreshTurn": 1.1,
+    "row": 0.14,
+    "segment": 0.18,
+    "tooltip": 0.09
+  },
+  "motionEngine": {
+    "easings": {
+      "quadratic": "cubic-bezier(0.3333333333333333, 0.6666666666666666, 0.6666666666666666, 1)",
+      "standard": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "enter": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "segment": "cubic-bezier(0.333333, 1, 0.666667, 1)",
+      "press": "cubic-bezier(0.2, 0, 0, 1)",
+      "tactile": "cubic-bezier(0.25, 0.9, 0.3, 1.04)",
+      "linear": "linear"
+    },
+    "durations": {
+      "press": 0.06,
+      "refreshPulse": 0.42,
+      "switch": 0.16,
+      "check": 0.14,
+      "slider": 0.1,
+      "dialog": 0.18,
+      "toast": 0.18,
+      "notice": 0.18,
+      "exitFactor": 0.78
+    },
+    "distances": {
+      "pressY": 1,
+      "overlayY": 4,
+      "dialogY": 6,
+      "tooltipOffset": 4,
+      "toastY": 6,
+      "noticeY": 8
+    },
+    "scales": {
+      "press": 0.985,
+      "overlay": 0.985,
+      "dialog": 0.975,
+      "tooltip": 0.98,
+      "check": 0.65,
+      "checkPress": 0.94
+    },
+    "presets": {
+      "control": {
+        "duration": "control",
+        "ease": "standard"
+      },
+      "press": {
+        "duration": "press",
+        "ease": "press"
+      },
+      "row": {
+        "duration": "row",
+        "ease": "standard"
+      },
+      "switch": {
+        "duration": "switch",
+        "ease": "tactile"
+      },
+      "check": {
+        "duration": "check",
+        "ease": "tactile"
+      },
+      "slider": {
+        "duration": "slider",
+        "ease": "standard"
+      },
+      "segment": {
+        "duration": "segment",
+        "ease": "segment"
+      },
+      "menu": {
+        "duration": "menu",
+        "enterEase": "quadratic",
+        "exitEase": "exit",
+        "offsetY": "overlayY",
+        "scale": "overlay"
+      },
+      "panel": {
+        "duration": "panel",
+        "enterEase": "quadratic",
+        "exitEase": "exit",
+        "offsetY": "dialogY",
+        "scale": "overlay"
+      },
+      "dialog": {
+        "duration": "dialog",
+        "enterEase": "enter",
+        "exitEase": "exit",
+        "offsetY": "dialogY",
+        "scale": "dialog"
+      },
+      "tooltip": {
+        "duration": "tooltip",
+        "enterEase": "enter",
+        "exitEase": "exit",
+        "offsetY": "tooltipOffset",
+        "scale": "tooltip"
+      },
+      "toast": {
+        "duration": "toast",
+        "enterEase": "enter",
+        "exitEase": "exit",
+        "offsetY": "toastY",
+        "scale": "overlay"
+      },
+      "notice": {
+        "duration": "notice",
+        "enterEase": "enter",
+        "exitEase": "exit",
+        "offsetY": "noticeY",
+        "scale": "overlay"
+      }
+    }
+  },
+  "layout": {
+    "header": 36,
+    "toolbar": 40,
+    "footer": 28,
+    "sidebar": 104,
+    "padding": 8,
+    "gap": 8,
+    "sectionTitle": 24
+  },
+  "size": {
+    "border": 1,
+    "controlMd": 28,
+    "controlSm": 24,
+    "detailIcon": 18,
+    "detailRow": 21,
+    "levelRange": 64,
+    "roleGap": 4,
+    "roleIcon": 21,
+    "roleSlot": 49,
+    "rowHeight": 40,
+    "scrollW": 4
+  },
+  "space": {
+    "lg": 12,
+    "md": 8,
+    "sm": 6,
+    "xl": 16,
+    "xs": 4
+  },
+  "type": {
+    "body": {
+      "color": "textPrimary",
+      "size": 13
+    },
+    "caption": {
+      "color": "textMuted",
+      "size": 11
+    },
+    "control": {
+      "color": "textPrimary",
+      "size": 12
+    },
+    "meta": {
+      "color": "textSecondary",
+      "size": 12
+    },
+    "micro": {
+      "color": "accent",
+      "size": 10
+    },
+    "partySize": {
+      "color": "countText",
+      "size": 15
+    },
+    "roleCount": {
+      "color": "countText",
+      "size": 14
+    },
+    "title": {
+      "color": "textPrimary",
+      "size": 14
+    }
+  }
+}

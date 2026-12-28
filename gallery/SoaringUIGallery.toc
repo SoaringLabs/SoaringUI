@@ -1,0 +1,8 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: SoaringUI Gallery
+## Notes: SoaringLabs component gallery · /sui
+## Version: @VERSION@
+SoaringUI.lua
+Samples.lua
+Gallery.lua
