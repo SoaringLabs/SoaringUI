@@ -28,19 +28,21 @@ end
 -- Camelot RoleCountLargeNoScriptsTemplate
 local mediaRoot = "Interface\\AddOns\\" .. addonName .. "\\" .. (R.SoaringMediaPath or "")
 DS.media = {
-    logo = R.SoaringLogo or ((addonName == "RallyCall" or addonName == "LootBook") and mediaRoot .. "RallyCall.tga" or mediaRoot .. "UsersThree.tga"),
-    refresh = mediaRoot .. "Refresh.tga",
-    usersThree = mediaRoot .. "UsersThree.tga",
-    gearSix = mediaRoot .. "GearSix.tga",
-    xRegular = mediaRoot .. "XRegular.tga",
-    plus = mediaRoot .. "PlusRegular.tga",
-    user = mediaRoot .. "User.tga",
+    -- @MEDIA@
     roleAtlas = {
         TANK    = "groupfinder-icon-role-large-tank",
         HEALER  = "groupfinder-icon-role-large-heal",
         DAMAGER = "groupfinder-icon-role-large-dps",
     },
 }
+
+if R.SoaringLogo then
+    DS.media.logo = R.SoaringLogo
+elseif addonName == "RallyCall" or addonName == "LootBook" then
+    DS.media.logo = mediaRoot .. "RallyCall.tga"
+else
+    DS.media.logo = DS.media.usersThree
+end
 
 function DS.resolveColor(token)
     if type(token) == "table" then return token end

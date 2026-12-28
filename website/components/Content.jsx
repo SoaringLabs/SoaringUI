@@ -660,6 +660,8 @@ UI.createText(empty, {
   )
 }
 
+const SUI_VERSION = process.env.NEXT_PUBLIC_SUI_VERSION || '0.2.0'
+
 function StartPage() {
   return (
     <div className="doc-paper doc-guide">
@@ -718,6 +720,28 @@ function StartPage() {
           '# 首次接入或确认升级时锁定版本与 SHA256\npython3 scripts/embed.py ../MyAddon --pin\n\n# 日常打包（版本或文件内容变动时中止）\npython3 scripts/embed.py ../MyAddon'
         }
       />
+      <h3>按需引入</h3>
+      <p>
+        上面的窗口示例只需声明 Window、Header 和 Input。构建工具会自动补齐组件依赖和内置纹理。
+        search 由 Lua 绘制，无需额外资源。使用 refresh 等纹理时，在配置中添加 <code>icons</code> 数组。
+      </p>
+      <Code
+        title="MyAddon/SoaringUI.json"
+        source={JSON.stringify(
+          { version: SUI_VERSION, components: ['Window', 'Header', 'Input'] },
+          null,
+          2,
+        )}
+      />
+      <Code
+        title="首次按需构建与锁定"
+        source={
+          'python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom/MyAddon.zip\npython3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin'
+        }
+      />
+      <p>
+        提交配置和锁文件。日常构建重复这两条命令，保留 <code>--library</code>，去掉 <code>--pin</code>。
+      </p>
       <div className="doc-callout">
         <strong>多插件隔离说明</strong>
         每个插件在发布包内携带各自私有的 <code>Libs/SoaringUI</code> 副本，独立管理样式、动效与共享 Tooltip，玩家只需安装插件本身。如需手动内嵌到自定义目录，请在加载前设置{' '}
@@ -727,7 +751,7 @@ function StartPage() {
       <h2>05　游戏内图鉴</h2>
       <p>
         如需在真实客户端核对外观，可将开发期产物{' '}
-        <code>dist/SoaringUIGallery-{process.env.NEXT_PUBLIC_SUI_VERSION || '0.1.0'}.zip</code>{' '}
+        <code>dist/SoaringUIGallery-{SUI_VERSION}.zip</code>{' '}
         解压至{' '}
         <code>Interface/AddOns</code>（请勿随业务插件分发）。游戏内输入 <code>/sui</code> 或{' '}
         <code>/sui Button</code> 打开默认示例，检查尺寸、颜色和交互状态。

@@ -273,7 +273,7 @@ export function usePresence(open, presetName = 'panel', opts = {}) {
 }
 
 /**
- * Precision refresh rotation controller (mirrors Lua Drawing.lua refresh icon).
+ * Precision refresh rotation controller (mirrors Lua Icon.lua refresh icon).
  * Spins steadily at `theme.motion.refreshTurn` while busy, then decelerates
  * quadratically over `theme.motion.refreshStop` to settle cleanly on the next half-turn.
  */
