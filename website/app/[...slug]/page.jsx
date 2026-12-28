@@ -16,7 +16,7 @@ export async function generateMetadata({ params }) {
   const id = await resolveId(params)
   return {
     title: pageTitle(id),
-    description: components[id]?.[2] || pageTitle(id) + ' · SoaringUI 魔兽世界插件设计系统',
+    description: `魔兽世界插件 UI 组件库 SoaringUI · ${components[id]?.[2] || pageTitle(id)}`,
   }
 }
 export default async function Page({ params }) {

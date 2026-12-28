@@ -11,7 +11,7 @@ import Playground, { Code } from './Playground'
 function Heading({ title, en, desc, group = 'Components' }) {
   return (
     <>
-      <div className="eyebrow">SoaringUI / {group}</div>
+      <div className="eyebrow">WoW Addon UI / {group}</div>
       <h1>
         {title} <span>{en}</span>
       </h1>
@@ -200,7 +200,7 @@ function Start() {
         title="接入指南"
         en="Quick start"
         group="Develop"
-        desc="SoaringUI 内嵌到插件中。玩家无需单独安装组件库。"
+        desc="SoaringUI 是为魔兽世界插件开发的 Lua UI 组件库。网页用于预览和生成示例代码，实际控件在游戏中运行。玩家无需单独安装组件库。"
       />
       <h2>01　构建独立运行库</h2>
       <p>在 SoaringUI 项目根目录使用 Python 3.9+。只构建运行库时无需安装网站依赖。</p>

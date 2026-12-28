@@ -14,6 +14,7 @@ function verify(path, text) {
   return source
 }
 const home = verify('/', '/sui Button')
+assert(home.includes('WoW Addon UI /'))
 for (const [id, name] of catalog) {
   const path = componentRoutes.find(
     (route) => route.replace('/components/', '').replaceAll('-', '') === id.toLowerCase(),

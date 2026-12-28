@@ -1,6 +1,10 @@
-# SoaringUI
+# SoaringUI · UI for World of Warcraft Addons
 
-An embedded Lua 5.1 component library for World of Warcraft Forever. Derived from RallyCall, with a warm charcoal and antique bronze theme. [中文开发指南](README.zh-CN.md)
+SoaringUI is a Lua 5.1 UI library for World of Warcraft Forever addons. Embed it in your addon to build in-game interfaces with RallyCall’s charcoal and bronze theme.
+
+[Preview components and copy Lua examples](https://soaringui.vercel.app/) · [中文开发指南](README.zh-CN.md)
+
+The website is an interactive reference for addon developers. The controls run in WoW, and no web component package is distributed.
 
 The Next.js App Router site and the portable **dist/SoaringUI.html** catalog share the same React components. See examples under **website/lib/catalog.js**. Browser rendering approximates the game. The Gallery is a separate development addon.
 
