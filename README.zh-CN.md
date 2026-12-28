@@ -2,7 +2,7 @@
 
 SoaringUI 是内嵌在魔兽世界插件中的 Lua UI 组件库，面向无限服 16001。[官网](https://wow-ui.soaring-labs.com/)仅用于查阅文档、预览控件和复制 Lua 示例，不提供 Web 组件包。
 
-当前为 0.1.0，继承集结号的暖炭黑、古铜金、细边框和短动效。运行时代码使用 Lua 5.1，浏览器版无需联网。每个插件独立持有组件实例、动画和 Tooltip。
+当前为 0.1.0，继承集结号的暖炭黑、古铜金、细边框和短动效。运行时代码使用 Lua 5.1，每个插件独立持有组件实例、动画和 Tooltip。
 
 ## Next.js 网站
 
@@ -14,9 +14,9 @@ npm test
 npm start -- --hostname 127.0.0.1 --port 4173
 ```
 
-浏览器打开 http://127.0.0.1:4173/ 。每个控件有独立路径，例如 /components/button、/components/search-box。设计规范、案例和接入指南分别位于 /foundation、/showcase 和 /start。旧的 /#Button 等链接仍可打开。截图保存在浏览器当前会话中，不上传服务器。
+浏览器打开 http://127.0.0.1:4173/ 。首页 `/` 提供总览与全部分类入口，每个控件有独立路径，例如 /components/button、/components/search-box。接入指南、设计规范和插件案例分别位于 /start、/foundation 和 /showcase。旧的 /#Button 等链接仍可打开。
 
-Vercel 部署时导入 SoaringUI 仓库，Root Directory 选 `website`，允许构建时访问目录外的 `VERSION` 和 `src/tokens/theme.json`，Framework Preset 选 Next.js，构建命令为 `npm run build`，输出目录保持框架默认值。站点构建无需 Python、Lua、游戏资源目录或环境变量。不要把 dist 目录作为网站发布目录。离线版使用 `npm run offline` 单独生成，和网站共用 React 组件。下文的 Python 和 Lua 命令均在仓库根目录执行。
+Vercel 部署时导入 SoaringUI 仓库，Root Directory 选 `website`，允许构建时访问目录外的 `VERSION` 和 `src/tokens/theme.json`，Framework Preset 选 Next.js，构建命令为 `npm run build`，输出目录保持框架默认值。站点构建无需 Python、Lua、游戏资源目录或环境变量。不要把 dist 目录作为网站发布目录。开发期快速抽样页 `dist/Sampler.html` 可在仓库根目录通过 `python3 scripts/preview.py` 生成。下文的 Python 和 Lua 命令均在仓库根目录执行。
 
 ## 新插件推荐采用构建时内嵌
 
@@ -49,7 +49,7 @@ python3 scripts/embed.py ../MyAddon
 
 1. 准备 Python 3.9+，运行 `python3 scripts/build.py --runtime-only`，将 `dist/SoaringUI/` 内的文件复制到插件根目录，保留两个许可证。若将整个目录放在 Libs 下，在加载前用宿主 Lua 设置 `ns.SoaringMediaPath = "Libs\\SoaringUI\\"`，同时在 TOC 使用对应路径。Logo 可用 `ns.SoaringLogo` 设置完整纹理路径。
 2. 在宿主 TOC 中先加载 SoaringUI.lua，再加载业务文件。UI 库不单独注册事件入口、保存变量或小地图按钮。无需玩家额外安装依赖。
-3. 打开本地 Next.js 网站或 dist/SoaringUI.html，调好组件参数，复制代码到插件里。将示例中的 UIParent 改为实际容器。窗口名称需全局唯一，传入 name 才加入 UISpecialFrames 的 Esc 关闭列表。
+3. 打开本地 Next.js 网站（或线上文档站），调好组件参数，复制代码到插件里。将示例中的 UIParent 改为实际容器。窗口名称需全局唯一，传入 name 才加入 UISpecialFrames 的 Esc 关闭列表。
 
 ```lua
 local _, ns = ...
@@ -104,8 +104,8 @@ UI.createSearchBox(toolbar, {
 
 ## 维护和升级
 
-- src/tokens/theme.json 维护颜色、透明度、字号、间距、尺寸、按钮状态及以秒为单位的动效。scripts/build.py 生成 Lua 单文件、组件库及图鉴 ZIP、源码 ZIP 与离线页面。src/lua 下各文件在同一局部作用域按顺序拼接。运行时没有 JSON 解析或网络依赖。
-- 组件语义、选项和网页代码生成在 website/lib/catalog.js，预览控件在 website/components/Widgets.jsx，调参和截图对照在 website/components/Playground.jsx，样式在 website/styles/global.css。website/app 负责 Next.js 路由与元数据。插件案例只使用示例数据。
+- src/tokens/theme.json 维护颜色、透明度、字号、间距、尺寸、按钮状态及以秒为单位的动效。scripts/build.py 生成 Lua 单文件、组件库及图鉴 ZIP 与源码 ZIP；scripts/preview.py 生成六控件开发抽样页 dist/Sampler.html。src/lua 下各文件在同一局部作用域按顺序拼接。运行时没有 JSON 解析或网络依赖。
+- 组件语义、选项和网页代码生成在 website/lib/catalog.js，参数文档在 website/lib/docs.js，预览控件在 website/components/Widgets.jsx，标尺调参与代码联动在 website/components/Playground.jsx，游戏样式与文档样式分别隔离在 website/styles/global.css 和 website/styles/doc.css。website/app 负责 Next.js 路由与元数据。插件案例只使用示例数据。
 - 先在 SoaringUI 根目录执行 README.md 中的测试。集成脚本要求同级存在 RallyCall 和 LootBook，后者 .venv 已安装 lupa。它仅在临时目录执行社区版测试，不读取私人研究数据。
 - 集结号与路书在各自 DesignSystem.lua 固定构建产物，保留原 TOC、资源与 ns.DS。执行 `python3 scripts/vendor.py RallyCall` 或 `python3 scripts/vendor.py LootBook` 核对版本和 SHA。差异经审阅后再追加 `--replace-sha256 当前文件的SHA256`。脚本在 .backups 下保留旧文件，再原子替换。切勿把尚未合入源码的宿主修改直接覆盖。两个项目可独立升级。
 - 新增通用组件时一起维护 Lua、网页示例和 Gallery，测试快速开关、空值、滚动复用、长文本、中文与英文、战斗和隐藏态。避免在 OnUpdate 中反复创建控件。版本号由 VERSION 统一维护。
@@ -113,7 +113,7 @@ UI.createSearchBox(toolbar, {
 
 ## 视觉验收
 
-解压独立的 SoaringUIGallery ZIP 至 Interface/AddOns。客户端识别并启用后输入 /sui。此开发插件不随业务插件发布。固定分辨率、字体与 UI Scale，逐项检查按钮、搜索、分段、下拉、Tooltip 和确认框的尺寸、颜色、悬停、焦点、关闭及重开。截图裁切到相同控件范围，通过网页右上角导入，选择并排或叠加对照。叠加模式默认保持截图原始像素尺寸，可调整透明度、缩放、水平和垂直偏移。如果需要调整缩放，请记录倍率，不能将缩放后的视觉接近当作原始像素一致。每个组件独立保存当前页面会话中的截图，刷新清除，不上传。网页不是游戏渲染引擎，未校准的截图不能作为像素等同的证据。
+解压独立的 SoaringUIGallery ZIP 至 Interface/AddOns。客户端识别并启用后输入 /sui。此开发插件不随业务插件发布。固定分辨率、字体与 UI Scale，逐项检查按钮、搜索、分段、下拉、Tooltip 和确认框的尺寸、颜色、悬停、焦点、关闭及重开。网页预览仅供参考，实际效果以游戏客户端为准。
 
 
 ### 单项对照

@@ -1,6 +1,6 @@
 'use client'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { groups, guides } from '../lib/pages'
+import { components, groups } from '../lib/pages'
 import theme from '../../src/tokens/theme.json'
 import { motionVariables, usePresence } from '../lib/motion'
 import { SearchGlyph } from './glyphs'
@@ -14,18 +14,25 @@ for (const [key, [hex, a]] of Object.entries(theme.color))
       .padStart(2, '0')
 for (const [key, v] of Object.entries(theme.type)) variables['--' + key + 'Size'] = v.size + 'px'
 
+export function GameSurface({ children, className = '', style, ...rest }) {
+  return (
+    <div
+      {...rest}
+      className={'sui-surface' + (className ? ' ' + className : '')}
+      style={style ? { ...variables, ...style } : variables}
+    >
+      {children}
+    </div>
+  )
+}
+
 const Session = createContext(null)
 export const useSession = () => useContext(Session)
 
-export default function Shell({ children, current, Link, paths }) {
-  const [open, setOpen] = useState(false)
-  const [filter, setFilter] = useState('')
+export function SessionProvider({ children }) {
   const [message, setMessage] = useState('')
   const [noticeOpen, setNoticeOpen] = useState(false)
-  const [images, setImages] = useState({})
-  const search = useRef(null),
-    timer = useRef(),
-    urls = useRef(new Map())
+  const timer = useRef(null)
   const noticePresence = usePresence(noticeOpen, 'notice', { direction: -1 })
 
   function notify(text) {
@@ -34,127 +41,185 @@ export default function Shell({ children, current, Link, paths }) {
     setNoticeOpen(true)
     timer.current = setTimeout(() => setNoticeOpen(false), 1800)
   }
-  function setImage(id, file) {
-    const previous = urls.current.get(id)
-    if (previous) URL.revokeObjectURL(previous)
-    if (file) urls.current.set(id, URL.createObjectURL(file))
-    else urls.current.delete(id)
-    setImages(Object.fromEntries(urls.current))
-  }
+
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  return (
+    <Session.Provider value={{ notify }}>
+      {children}
+      <div id="notice-host" role="status" aria-live="polite" style={variables}>
+        {noticePresence.mounted && message && (
+          <div id="notice" style={noticePresence.style}>
+            {message}
+          </div>
+        )}
+      </div>
+    </Session.Provider>
+  )
+}
+
+const NAV_ITEMS = [
+  ['Home', '总览'],
+  ['Button', '组件库'],
+  ['Start', '接入指南'],
+  ['Foundation', '设计规范'],
+  ['Showcase', '插件案例'],
+]
+
+export default function Shell({ children, current, Link, paths }) {
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [filter, setFilter] = useState('')
+  const searchRef = useRef(null)
+  const isComponentPage = Boolean(components[current])
+
   useEffect(() => {
-    const owned = urls.current
-    function keys(e) {
-      if (e.key === '/' && !e.target.matches('input,textarea,select')) {
+    function onKeyDown(e) {
+      if (e.key === '/' && !e.target.matches('input,textarea,select,[contenteditable="true"]')) {
         e.preventDefault()
-        if (innerWidth <= 700) setOpen(true)
-        requestAnimationFrame(() => search.current?.focus())
+        if (!isComponentPage || window.innerWidth <= 720) setDrawerOpen(true)
+        requestAnimationFrame(() => searchRef.current?.focus())
       }
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') setDrawerOpen(false)
     }
-    document.addEventListener('keydown', keys)
-    return () => {
-      document.removeEventListener('keydown', keys)
-      clearTimeout(timer.current)
-      owned.forEach((url) => URL.revokeObjectURL(url))
-    }
-  }, [])
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [isComponentPage])
+
   useEffect(() => {
-    setOpen(false)
+    setDrawerOpen(false)
   }, [current])
+
+  const query = filter.trim().toLowerCase()
   const filtered = groups
     .map(({ title, items }) => ({
       title,
-      items: items.filter(([id, name]) =>
-        (id + name).toLowerCase().includes(filter.trim().toLowerCase()),
-      ),
+      total: items.length,
+      items: items.filter(([id, name]) => (id + ' ' + name).toLowerCase().includes(query)),
     }))
     .filter((group) => group.items.length)
-  const close = () => setOpen(false)
-  return (
-    <Session.Provider value={{ images, setImage, notify }}>
-      <div className={open ? 'site open' : 'site'} style={variables}>
-        <header>
-          <Link className="brand" href={paths.Button} onClick={close}>
-            <svg
-              viewBox="0 0 40 40"
-              width="36"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              aria-hidden="true"
+
+  const closeDrawer = () => setDrawerOpen(false)
+  const activeNav = isComponentPage ? 'Button' : current
+
+  const sidebar = (
+    <aside id="doc-component-drawer" className="doc-aside" aria-label="组件目录">
+      <label className="doc-finder">
+        <SearchGlyph size={13} />
+        <input
+          ref={searchRef}
+          type="search"
+          placeholder="查找组件"
+          aria-label="查找组件"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        <kbd>/</kbd>
+      </label>
+      {filtered.map(({ title, total, items }) => (
+        <section key={title}>
+          <h4>
+            {title}
+            <small>{String(total).padStart(2, '0')}</small>
+          </h4>
+          {items.map(([id, name]) => (
+            <Link
+              key={id}
+              href={paths[id]}
+              className="doc-aside-link"
+              title={name + ' ' + id}
+              aria-current={current === id ? 'page' : undefined}
+              onClick={closeDrawer}
             >
-              <path d="M1 8l15 5 4 7 4-7 15-5-8 11-7 3-4 10-4-10-7-3zM6 12l12 6m16-6-12 6M20 4l2 4-2 4-2-4z" />
-            </svg>
-            SoaringUI
-          </Link>
-          <span id="version">v{process.env.NEXT_PUBLIC_SUI_VERSION}</span>
-          <nav>
-            {Object.entries({ Button: ['组件库'], ...guides }).map(([id, [name]]) => (
-              <Link
-                key={id}
-                href={paths[id]}
-                className={(guides[current] ? current : 'Button') === id ? 'current' : ''}
-                onClick={close}
+              <span>{name}</span>
+              <small>{id}</small>
+            </Link>
+          ))}
+        </section>
+      ))}
+      {!filtered.length && <p className="doc-aside-empty">没有匹配的组件</p>}
+    </aside>
+  )
+
+  return (
+    <SessionProvider>
+      <div className={'doc-site' + (drawerOpen ? ' drawer-open' : '')}>
+        <div className={current === 'Home' ? 'doc-plate' : 'doc-plate doc-workspace'}>
+          <header className="doc-header">
+            <Link className="doc-brand" href={paths.Home} onClick={closeDrawer}>
+              <svg
+                width="29"
+                height="26"
+                viewBox="0 0 32 27"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
               >
-                {name}
-              </Link>
-            ))}
-          </nav>
-          <button
-            type="button"
-            id="menu"
-            aria-label="导航"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            ☰
-          </button>
-        </header>
-        <div id="layout">
-          <aside>
-            <label className="filter">
-              <span className="filter-icon" aria-hidden="true">
-                <SearchGlyph size={13} />
-              </span>
-              <input
-                ref={search}
-                type="search"
-                placeholder="搜索组件…"
-                aria-label="搜索组件"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
-              <kbd>/</kbd>
-            </label>
-            {filtered.map(({ title, items }) => (
-              <section key={title}>
-                <h4>{title}</h4>
-                {items.map(([id, name]) => (
-                  <Link
-                    href={paths[id]}
-                    key={id}
-                    className={current === id ? 'current' : ''}
-                    aria-current={current === id ? 'page' : undefined}
-                    onClick={close}
-                  >
-                    {name}
-                    <small>{id}</small>
-                  </Link>
-                ))}
-              </section>
-            ))}
-            {!filtered.length && <p className="filter-empty">没有匹配的组件</p>}
-          </aside>
-          <main>{children}</main>
-        </div>
-        <div id="notice-host" role="status" aria-live="polite">
-          {noticePresence.mounted && message && (
-            <div id="notice" style={noticePresence.style}>
-              {message}
+                <path d="M2 5l11 5 3 4 3-4 11-5-7 10-4 1-3 8-3-8-4-1zM6 9l8 5m12-5-8 5" />
+                <path fill="#b18345" stroke="none" d="M16 0l2.6 5L16 9l-2.6-4z" />
+              </svg>
+              SoaringUI
+            </Link>
+            <small className="doc-ver">
+              v{process.env.NEXT_PUBLIC_SUI_VERSION} · Lua 5.1
+            </small>
+            <button
+              type="button"
+              className="doc-drawer-toggle"
+              aria-label="组件目录"
+              aria-expanded={drawerOpen}
+              aria-controls="doc-component-drawer"
+              onClick={() => setDrawerOpen((v) => !v)}
+            >
+              {drawerOpen ? '关闭目录 ×' : '组件目录 ☰'}
+            </button>
+            <nav className="doc-nav" aria-label="主导航">
+              {NAV_ITEMS.map(([id, label]) => (
+                <Link
+                  key={id}
+                  href={paths[id]}
+                  aria-current={activeNav === id ? 'page' : undefined}
+                  onClick={closeDrawer}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </header>
+
+          {drawerOpen && (
+            <div className="doc-drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />
+          )}
+
+          {isComponentPage ? (
+            <div className="doc-layout">
+              {sidebar}
+              <main key={current} className="doc-article">{children}</main>
+            </div>
+          ) : (
+            <div className="doc-full">
+              {drawerOpen && sidebar}
+              <main key={current}>{children}</main>
             </div>
           )}
+
+          <footer className="doc-footer">
+            <small>SoaringUI　·　无限服 16001　·　Lua 5.1</small>
+            {current === 'Home' ? (
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              >
+                回到顶部 ↑
+              </button>
+            ) : (
+              <Link href={paths.Home} onClick={closeDrawer}>
+                返回总览 ↑
+              </Link>
+            )}
+          </footer>
         </div>
       </div>
-    </Session.Provider>
+    </SessionProvider>
   )
 }

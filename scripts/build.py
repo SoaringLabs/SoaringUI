@@ -1,4 +1,4 @@
-"""Build the embedded Lua module, offline catalog and installable Gallery."""
+"""Build the embedded Lua module, installable Gallery and source archive."""
 import argparse, subprocess, json, shutil, zipfile
 from pathlib import Path
 
@@ -63,14 +63,13 @@ def build():
     toc=gallery/'SoaringUIGallery.toc'
     toc.write_text(toc.read_text().replace('@VERSION@',VERSION))
     archive(gallery,files+['SoaringUIGallery.toc','Samples.lua','Gallery.lua'])
-    subprocess.run(['node','scripts/offline.cjs'],cwd=ROOT,check=True)
 
     # Portable workspace, excluding local backups, caches, and other addons.
     inputs = ['.github','examples','website/app','website/components','website/lib','website/public','website/styles','scripts','src','tests','gallery','skills']
     sources = [ROOT/f for f in ['README.md','README.zh-CN.md','LICENSE','Phosphor-LICENSE.txt','VERSION','.gitignore','.vercelignore','website/package.json','website/package-lock.json','website/next.config.mjs','website/offline.jsx']]
     for folder in inputs:
         sources.extend(f for f in (ROOT/folder).rglob('*')
-                       if f.is_file() and f.suffix in {'.yml','.lock','.md','.lua','.json','.cjs','.js','.jsx','.mjs','.py','.png','.css','.html','.tga','.toc'})
+                       if f.is_file() and f.suffix in {'.yml','.lock','.md','.lua','.json','.cjs','.js','.jsx','.mjs','.py','.png','.jpg','.svg','.webp','.css','.html','.tga','.toc'})
     with zipfile.ZipFile(DIST/f'SoaringUI-Source-{VERSION}.zip','w',zipfile.ZIP_DEFLATED) as z:
         for f in sorted(sources):
             z.write(f,'SoaringUI/'+f.relative_to(ROOT).as_posix())
