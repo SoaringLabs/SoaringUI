@@ -5,8 +5,8 @@ for (const entry of catalog) {
   const [id,label,,o]=entry
   const [,,parent,...lines]=example(entry).split('\n')
   if(!parent.startsWith('local parent = UIParent')) throw Error('Unexpected example header')
-  const w=o.w??o.size??({Tabs:o.width*o.items?.length+4,Tooltip:108,MinimapButton:30,Dialog:460,ContextMenu:460})[id]
-  const h=o.h??o.size??({Sidebar:o.items?.length*30,SettingsPanel:16+o.items?.length*32,Tooltip:28,MinimapButton:30,Dialog:196,ContextMenu:196})[id]
+  const w=id==="Dialog"?460:o.w??o.size??({Tabs:o.width*o.items?.length+4,Tooltip:108,MinimapButton:30,ContextMenu:460})[id]
+  const h=id==="Dialog"?196:o.h??o.size??({Sidebar:o.items?.length*30,Tooltip:28,MinimapButton:30,ContextMenu:196})[id]
   if(!Number.isFinite(w)||!Number.isFinite(h))throw Error('Missing dimensions for '+id)
   result.push('  { id='+lua(id)+', label='+lua(label)+', w='+w+', h='+h+', create=function(parent)')
   // Keep the minimap example local to the gallery, including its frame level.

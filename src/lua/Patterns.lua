@@ -3,10 +3,20 @@ local function strip(parent,o,bg)
         h=o.h or 36,bg=bg,border="borderSubtle"})
 end
 
-local function windowFrame(parent,o)
+function DS.createWindow(parent,o)
+    o=o or {}
     local w,h=o.w or o.width or 600,o.h or o.height or 420
     local win=DS.createSurface(parent,{name=o.name,w=w,h=h})
-    local face=DS.createSurface(win,{w=w,h=h,bg="bgFrame",border="borderFrame",corners=true})
+    local face=DS.createSurface(win,{
+        w=w,h=h,padding=o.padding or 1,
+        bg=o.bg or "bgFrame",border=o.border or "borderFrame",borderSize=o.borderSize,
+        corners=o.corners~=false,cornerColor=o.cornerColor,cornerLen=o.cornerLen,
+    })
+    win.body=face.content
+    win:HookScript("OnSizeChanged",function(self,width,height)
+        face:SetSize(width,height)
+        face:Layout()
+    end)
     face:SetPoint("CENTER",win,"CENTER",0,0)
     win.face,win.bg,win.border=face,face.bg,face.border
     local function position(rem)
@@ -20,72 +30,57 @@ local function windowFrame(parent,o)
     function win:Close() DS.disappear(self,"panel",position) end
     if o.name then table.insert(UISpecialFrames,o.name) end
     win:HookScript("OnShow",function() DS.appear(win,"panel",position) end)
-    return win
-end
-
-local function bindDrag(win,bar)
-    bar:EnableMouse(true)
-    bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart",function() win:StartMoving() end)
-    bar:SetScript("OnDragStop",function() win:StopMovingOrSizing() end)
-end
-
-function DS.createWindow(parent,o)
-    local win=windowFrame(parent,o)
-    local w,h=win:GetWidth(),win:GetHeight()
-    local bar=strip(win.face,{x=1,y=1,w=w-2,h=36},"bgTitlebar")
-    if o.movable~=false then bindDrag(win,bar) end
-    win.title=DS.createText(bar,{x=14,y=0,w=w-64,h=36,text=o.title,style="title",color="accentBright"})
-    win.close=DS.createButton(bar,{pressFeedback=true,x=w-34,y=5,w=26,h=26,variant="ghost",icon="close",iconOnly=true,iconSize=10,
-        onClick=function() win:Close() end})
-    win.body=DS.createSurface(win.face,{x=1,y=37,w=w-2,h=h-38})
+    function win:BindDrag(handle)
+        if o.movable==false then return end
+        handle:EnableMouse(true)
+        handle:RegisterForDrag("LeftButton")
+        handle:HookScript("OnDragStart",function()
+            if self:IsMovable() then self:StartMoving() end
+        end)
+        handle:HookScript("OnDragStop",function() self:StopMovingOrSizing() end)
+    end
     return win
 end
 
 function DS.createDialog(parent,o)
+    o=o or {}
     local shade=DS.createSurface(parent,{bg="bgShadow"})
     shade:SetAllPoints(parent)
     DS.raiseOverlay(shade)
     shade:EnableMouse(true)
+    shade:EnableMouseWheel(true)
     shade:Hide()
     shade:SetAlpha(0)
-    local card=DS.createSurface(shade,{w=312,h=136,bg="bgFrame",border="borderDropdown",corners=true})
-    DS.createText(card,{x=16,y=12,w=280,h=24,text=o.title,style="title",color="accentBright"})
-    DS.createText(card,{x=16,y=38,w=280,h=44,text=o.message,style="body",wrap=true})
-    local function escape(self,key)
-        if InCombatLockdown() then return end
-        self:SetPropagateKeyboardInput(key~="ESCAPE")
-        if key=="ESCAPE" then self:Close() end
-    end
+    local card=DS.createSurface(shade,{
+        w=o.w or 312,h=o.h or 136,padding=o.padding or 12,
+        bg=o.bg or "bgFrame",border=o.border or "borderDropdown",borderSize=o.borderSize,
+        corners=o.corners~=false,cornerColor=o.cornerColor,cornerLen=o.cornerLen,
+    })
+    card:EnableMouse(true)
+    shade.face,shade.body=card,card.content
+    local open=false
+    function shade:IsOpen() return open end
     function shade:Open()
-        if not InCombatLockdown() then
-            self:SetPropagateKeyboardInput(true)
-            self:SetScript("OnKeyDown",escape)
-        end
-        self.pending=nil
-        self.confirm:EnableMouse(true)
-        self.cancel:EnableMouse(true)
+        if open then return end
+        open=true
+        bindEscape(self,o.closeOnEscape~=false)
         DS.transitionDialog(self,card,self:GetAlpha(),1,nil,"dialog")
     end
     function shade:Close()
-        if self.pending then return end
-        self.pending=true
-        self:SetScript("OnKeyDown",nil)
-        self.confirm:EnableMouse(false)
-        self.cancel:EnableMouse(false)
+        if not open then return false end
+        open=false
+        bindEscape(self,false)
         DS.transitionDialog(self,card,self:GetAlpha(),0,function() self:Hide() end,"dialog")
+        return true
     end
-    shade.confirm=DS.createButton(card,{pressFeedback=true,x=216,y=92,w=80,h=28,label=o.confirm or ACCEPT or "OK",variant="primary",
-        onClick=function()
-            if shade.pending then return end
-            shade:Close()
-            if o.onConfirm then o.onConfirm() end
-        end})
-    shade.cancel=DS.createButton(card,{pressFeedback=true,x=128,y=92,w=80,h=28,label=o.cancel or CANCEL or "Cancel",
-        onClick=function() shade:Close() end})
+    if o.closeOnBackdrop then
+        shade:SetScript("OnMouseDown",function(self,button)
+            if button=="LeftButton" then self:Close() end
+        end)
+    end
     shade:SetScript("OnHide",function(self)
-        self.pending=nil
-        self:SetScript("OnKeyDown",nil)
+        open=false
+        bindEscape(self,false)
         Motion.stop(self)
         self:SetAlpha(0)
         if self:IsShown() then self:Hide() end
@@ -321,14 +316,4 @@ function DS.createTable(parent,o)
     end
     f:SetItems(o.items)
     return f
-end
-
-function DS.createSettingsPanel(parent,o)
-    local frame=strip(parent,{x=o.x,y=o.y,w=o.w or 260,h=16+#o.items*32},"bgToolbar")
-    frame.controls={}
-    for i,label in ipairs(o.items) do
-        frame.controls[i]=DS.createSwitch(frame,{x=12,y=8+(i-1)*32,w=frame:GetWidth()-24,label=label,
-            value=o.values and o.values[i],onChange=function(v) if o.onChange then o.onChange(i,v) end end})
-    end
-    return frame
 end

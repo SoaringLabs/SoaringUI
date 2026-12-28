@@ -544,7 +544,7 @@
   color: var(--doc-accent);
 }
 
-/* Full 7-Category / 42-Component Directory on Home */
+/* Component directory on home */
 .doc-dir-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -1373,6 +1373,17 @@
   flex-wrap: wrap;
   gap: 6px;
   margin: 10px 0 6px;
+}
+.doc-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+  gap: 8px;
+}
+.doc-icon-grid .doc-pill-btn {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 4px;
 }
 .doc-pill-btn {
   padding: 4px 9px;

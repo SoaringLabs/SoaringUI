@@ -1,3 +1,83 @@
+local function closeOnEscape(self,key)
+    if InCombatLockdown() then return end
+    self:SetPropagateKeyboardInput(key~="ESCAPE")
+    if key=="ESCAPE" then self:Close() end
+end
+
+local function bindEscape(frame,enabled)
+    if enabled and not InCombatLockdown() then
+        frame:SetPropagateKeyboardInput(true)
+        frame:SetScript("OnKeyDown",closeOnEscape)
+    else
+        frame:SetScript("OnKeyDown",nil)
+    end
+end
+
+local function watchMenu(frame,opts,active)
+    bindEscape(frame,active and opts.closeOnEscape~=false)
+    if opts.closeOnOutside==false then return end
+    -- Hosts may already handle game events on the menu itself.
+    if active then
+        if not frame._outside then
+            local listener=CreateFrame("Frame",nil,frame)
+            frame._outside=listener
+            listener:SetScript("OnEvent",function()
+                local anchor=opts.anchor or opts.trigger
+                if not frame:IsMouseOver() and not (anchor and anchor:IsMouseOver()) then frame:Close() end
+            end)
+        end
+        frame._outside:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    elseif frame._outside then
+        frame._outside:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+    end
+end
+
+local function cursorPosition(frame,parent,spec,edge)
+    local w,h=frame:GetWidth(),frame:GetHeight()
+    local parentW = parent:GetWidth() or 940
+    local parentH = parent:GetHeight() or 560
+    local x, anchorY = spec.fallbackX or edge, spec.fallbackY or edge
+    local usedCursor = false
+    if spec.atCursor ~= false and GetCursorPosition then
+        local scale = parent:GetEffectiveScale()
+        local left, top = parent:GetLeft(), parent:GetTop()
+        if scale and scale > 0 and left and top then
+            local cx, cy = GetCursorPosition()
+            if cx and cy then
+                local lx = cx / scale - left
+                local ly = top - cy / scale
+                if lx >= 0 and lx <= parentW and ly >= 0 and ly <= parentH then
+                    x, anchorY = lx, ly
+                    usedCursor = true
+                end
+            end
+        end
+    end
+
+    local gap = usedCursor and 2 or 0
+    local posX = x + gap
+    if posX + w > parentW - edge then
+        posX = x - w - gap
+    end
+    posX = math.max(edge, math.min(parentW - edge - w, math.floor(posX + 0.5)))
+
+    local flippedUp = false
+    local posY = anchorY + gap
+    if posY + h > parentH - edge then
+        posY = anchorY - h - gap
+        flippedUp = true
+    end
+    posY = math.max(edge, math.min(parentH - edge - h, math.floor(posY + 0.5)))
+
+    local sign = flippedUp and -1 or 1
+    return function(rem)
+        frame:ClearAllPoints()
+        local shift=Motion.transform(frame,"menu",rem)
+        local scale=frame:GetScale()
+        frame:SetPoint("TOPLEFT",parent,"TOPLEFT",(posX+w*(1-scale)/2)/scale,-posY/scale+sign*shift)
+    end
+end
+
 -- Elevated popover surface (dropdown menus, floating overlays)
 function DS.createPopover(parent, opts)
     local pop = DS.createSurface(parent, {
@@ -8,19 +88,28 @@ function DS.createPopover(parent, opts)
         bg = "bgDropdown",
         border = "borderDropdown",
     })
-    if opts.centerMotion then pop:ClearAllPoints() end
+    local anchor=opts.anchor or (opts.centerMotion and parent)
+    local position,above
+    pop:ClearAllPoints()
+    pop:SetClampedToScreen(true)
     DS.raiseOverlay(pop)
     local progress, goal = 0, 0
     local function render(value)
         progress = value
         pop:SetAlpha(value)
-        if opts.centerMotion then
+        if position then
+            position(1-value)
+        elseif anchor then
             local y=Motion.transform(pop,"menu",1-value)
-            pop:SetPoint("TOP",parent,"BOTTOM",0,y-4/pop:GetScale())
+            if above then
+                pop:SetPoint("BOTTOM",anchor,"TOP",0,4/pop:GetScale()-y)
+            else
+                pop:SetPoint("TOP",anchor,"BOTTOM",0,y-4/pop:GetScale())
+            end
         else
-            pop:SetPoint("TOPLEFT", parent, "TOPLEFT", opts.x, -opts.y + motionDistances.overlayY * (1 - value))
+            pop:SetPoint("TOPLEFT",parent,"TOPLEFT",opts.x or 0,-(opts.y or 0)+motionDistances.overlayY*(1-value))
         end
-        opts.trigger:SetOpenProgress(value)
+        if opts.trigger and opts.trigger.SetOpenProgress then opts.trigger:SetOpenProgress(value) end
     end
     local function finish()
         if goal == 0 then pop:Hide() end
@@ -32,12 +121,29 @@ function DS.createPopover(parent, opts)
             return
         end
         goal = open and 1 or 0
-        opts.trigger:SetOpen(open,instant)
+        if open and opts.atCursor then
+            position=cursorPosition(self,parent,opts,opts.edge or 6)
+        elseif open and anchor then
+            local bottom,top=anchor:GetBottom(),anchor:GetTop()
+            if bottom and top then
+                local scale=anchor:GetEffectiveScale()
+                local below=bottom*scale
+                local available=UIParent:GetHeight()*UIParent:GetEffectiveScale()-top*scale
+                above=below<(self:GetHeight()+4)*parent:GetEffectiveScale() and available>below
+            end
+        end
+        if opts.trigger and opts.trigger.SetOpen then opts.trigger:SetOpen(open,instant) end
+        watchMenu(self,opts,open)
         self:EnableMouse(open)
-        self:SetItemsEnabled(open)
+        if self.SetItemsEnabled then self:SetItemsEnabled(open) end
         if open then self:Show() end
         Motion.tween(self,"menu",progress,goal,render,finish,instant)
     end
+    function pop:Open() self:SetOpen(true) end
+    function pop:Close() self:SetOpen(false) end
+    pop:HookScript("OnHide",function(self)
+        if goal==1 then self:SetOpen(false,true) end
+    end)
     render(0)
     pop:Hide()
     return pop
@@ -143,18 +249,12 @@ function DS.createContextMenu(parent, opts)
         return (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
     end
 
-    local function onKey(self, key)
-        if InCombatLockdown() then return end
-        self:SetPropagateKeyboardInput(key ~= "ESCAPE")
-        if key == "ESCAPE" then self:Close() end
-    end
-
     function menu:IsOpen()
         return self:IsShown() and not self.closing
     end
 
     local function deactivate(self)
-        self:SetScript("OnKeyDown", nil)
+        watchMenu(self,opts,false)
         for _, item in ipairs(items) do
             if item._hovered then
                 item._hovered = false
@@ -234,57 +334,9 @@ function DS.createContextMenu(parent, opts)
         local h = y + padBottom
         self:SetSize(w, h)
 
-        local parentW = parent:GetWidth() or 940
-        local parentH = parent:GetHeight() or 560
-        local x, anchorY = spec.fallbackX or edge, spec.fallbackY or edge
-        local usedCursor = false
-        if spec.atCursor ~= false and GetCursorPosition then
-            local scale = parent:GetEffectiveScale()
-            local left, top = parent:GetLeft(), parent:GetTop()
-            if scale and scale > 0 and left and top then
-                local cx, cy = GetCursorPosition()
-                if cx and cy then
-                    local lx = cx / scale - left
-                    local ly = top - cy / scale
-                    if lx >= 0 and lx <= parentW and ly >= 0 and ly <= parentH then
-                        x, anchorY = lx, ly
-                        usedCursor = true
-                    end
-                end
-            end
-        end
-
-        local gap = usedCursor and 2 or 0
-        local posX = x + gap
-        if posX + w > parentW - edge then
-            posX = x - w - gap
-        end
-        posX = math.max(edge, math.min(parentW - edge - w, math.floor(posX + 0.5)))
-
-        local flippedUp = false
-        local posY = anchorY + gap
-        if posY + h > parentH - edge then
-            posY = anchorY - h - gap
-            flippedUp = true
-        end
-        posY = math.max(edge, math.min(parentH - edge - h, math.floor(posY + 0.5)))
-
-        local sign = flippedUp and -1 or 1
-        self:ClearAllPoints()
-        self:SetPoint("TOPLEFT", parent, "TOPLEFT", posX, -posY)
+        self.position = cursorPosition(self,parent,spec,edge)
         self:Show()
-        if not InCombatLockdown() then
-            self:SetPropagateKeyboardInput(true)
-            self:SetScript("OnKeyDown", onKey)
-        else
-            self:SetScript("OnKeyDown", nil)
-        end
-        self.position = function(rem)
-            self:ClearAllPoints()
-            local shift=Motion.transform(self,"menu",rem)
-            local scale=self:GetScale()
-            self:SetPoint("TOPLEFT",parent,"TOPLEFT",(posX+w*(1-scale)/2)/scale,-posY/scale+sign*shift)
-        end
+        watchMenu(self,opts,true)
         DS.appear(self, "menu", self.position)
     end
 

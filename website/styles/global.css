@@ -241,7 +241,7 @@ textarea:focus-visible {
   border-right-width: 1px !important;
 }
 
-/* ── SoaringUI Components: Button & IconButton ───────────────────────────── */
+/* ── SoaringUI Components: Button ───────────────────────────── */
 .ui {
   background: var(--base);
   box-shadow: inset 0 0 0 1px var(--edge);
@@ -292,7 +292,7 @@ textarea:focus-visible {
 .ui:enabled:hover .ui-icon {
   color: var(--iconBright);
 }
-.ui:enabled:active {
+.ui:enabled:active:not([data-press='off']):not([data-animate='false']) {
   transform: translateY(var(--m-dist-pressY));
   box-shadow:
     inset 0 0 0 1px var(--rim),
@@ -316,7 +316,7 @@ textarea:focus-visible {
   }
 }
 
-/* ── Fields: Input, SearchBox, TextArea ──────────────────────────────────── */
+/* ── Fields: Input and TextArea ──────────────────────────────────── */
 .field,
 .drop {
   background: var(--bgInput);
@@ -596,7 +596,7 @@ textarea:focus-visible {
   transform: translateY(var(--m-dist-pressY));
 }
 
-/* ── Checkbox, Switch & ToggleChip ───────────────────────────────────────── */
+/* ── Checkbox and Switch ───────────────────────────────────────── */
 .tick {
   display: inline-flex;
   align-items: center;
@@ -827,29 +827,18 @@ textarea:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Feedback & Overlays: StatusBadge, Tooltip, Dialog, Window, Toast ────── */
+/* ── Feedback & Overlays: Tooltip, Dialog, Window, Toast ────── */
 .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding-left: 10px;
-  position: relative;
   line-height: 1;
-}
-.status-divider {
-  position: absolute;
-  left: 0;
-  top: 5px;
-  bottom: 5px;
-  width: 1px;
-  background: var(--borderSubtle);
 }
 .status-dot {
   width: 5px;
   height: 5px;
   flex-shrink: 0;
   background: var(--success);
-  box-shadow: 0 0 6px rgba(123, 184, 142, 0.55);
 }
 .status-text {
   font-size: var(--captionSize);
@@ -908,18 +897,20 @@ textarea:focus-visible {
   color: var(--textSecondary);
 }
 
+.modal-stage {
+  position: relative;
+  max-width: 100%;
+}
+.modal-shade {
+  position: absolute;
+  inset: -24px;
+  background: var(--bgShadow);
+}
 .modal {
   position: relative;
-  width: 312px;
-  min-height: 136px;
   max-width: 100%;
-  padding: 11px 15px 15px;
-  background: var(--bgFrame);
-  border: 1px solid var(--borderDropdown);
-  box-shadow: 0 14px 36px var(--bgShadow);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   text-align: left;
 }
 .modal-head {
@@ -937,7 +928,7 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 .modal-body {
-  margin: 2px 0 10px;
+  margin: 0 0 8px;
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -947,6 +938,7 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 .modal-actions {
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -958,13 +950,20 @@ textarea:focus-visible {
 }
 .window {
   position: relative;
-  background: var(--bgFrame);
-  border: 1px solid var(--borderFrame);
-  box-shadow: 0 12px 32px var(--bgShadow);
+  user-select: none;
+}
+.window-body {
+  position: absolute;
   display: flex;
-  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.window-body[data-movable='true'] {
   touch-action: none;
-  text-align: left;
+  cursor: grab;
+}
+.window[data-dragging='true'] .window-body {
+  cursor: grabbing;
 }
 .window-bar {
   display: flex;
@@ -978,9 +977,6 @@ textarea:focus-visible {
   cursor: grab;
   user-select: none;
 }
-.window[data-dragging='true'] .window-bar {
-  cursor: grabbing;
-}
 .window-title {
   font-weight: 500;
   color: var(--accentBright);
@@ -990,34 +986,6 @@ textarea:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.window-close {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--textMuted);
-  border: 1px solid transparent;
-  transition:
-    background-color var(--m-tr-control),
-    border-color var(--m-tr-control),
-    color var(--m-tr-control),
-    transform var(--m-tr-press);
-}
-.window-close:hover {
-  background: var(--ghostHover);
-  border-color: var(--ghostBorderHover);
-  color: var(--textPrimary);
-}
-.window-close:active {
-  transform: translateY(var(--m-dist-pressY));
-}
-.window-body {
-  flex: 1;
-  min-height: 0;
-}
-
 .toast {
   position: relative;
   display: inline-flex;
@@ -1077,45 +1045,15 @@ textarea:focus-visible {
   line-height: 20px;
 }
 
-.loading-demo {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  transition:
-    background-color var(--m-tr-control),
-    border-color var(--m-tr-control),
-    opacity var(--m-tr-control);
-}
-.loading-demo:hover {
-  background: var(--ghostHover);
-  border-color: var(--ghostBorderHover);
-}
-.loading-demo[data-busy='false'] {
-  opacity: 0.72;
-}
-
-/* ── Layout & Data: Toolbar, Footer, Sidebar, ListView, Table, Settings ──── */
+/* Layout and data */
 .strip-bar {
-  display: inline-flex;
+  display: grid;
   align-items: center;
-  box-shadow: inset 0 0 0 1px var(--borderSubtle);
-  max-width: 100%;
-  flex-wrap: nowrap;
-}
-.toolbar-bar {
-  background: var(--bgToolbar);
-  padding: 0 8px;
-  gap: 10px;
-}
-.footer-bar {
-  background: var(--bgFooter);
-  padding: 0 12px;
+  text-align: center;
   font-size: var(--captionSize);
   color: var(--textMuted);
-  line-height: 1;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--borderSubtle);
 }
 
 .sidebar-nav {
@@ -1405,7 +1343,13 @@ textarea:focus-visible {
   }
 }
 
-/* AppWindow uses the same ordered bands as the Gallery. */
+.layout-surface {
+  position: relative;
+}
+.layout-surface .corner-ticks i {
+  width: 4px;
+  height: 4px;
+}
 .layout-header {
   justify-content: flex-start;
   padding: 0 8px 0 12px;
@@ -1415,10 +1359,6 @@ textarea:focus-visible {
 .layout-header.standalone {
   cursor: default;
 }
-.layout-header .window-close {
-  margin-left: auto;
-  flex-shrink: 0;
-}
 .layout-header .window-title {
   width: 122px;
 }
@@ -1426,16 +1366,19 @@ textarea:focus-visible {
   color: var(--textMuted);
   font-size: var(--captionSize);
 }
-.layout-panel {
+.surface-content {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.layout-section {
   background: var(--bgToolbar);
   box-shadow: inset 0 0 0 1px var(--borderSubtle);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   text-align: left;
-  color: var(--textPrimary);
-}
-.layout-section {
   justify-content: flex-start;
   font-size: var(--bodySize);
   color: var(--accentBright);
@@ -1445,34 +1388,4 @@ textarea:focus-visible {
   line-height: 18px;
   color: var(--textMuted);
   margin-bottom: 4px;
-}
-.layout-divider {
-  background: var(--borderSubtle);
-}
-.footer-bar {
-  justify-content: space-between;
-}
-.footer-bar > span + span {
-  color: var(--textFaint);
-}
-.layout-dock {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-}
-.layout-dock > * {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-}
-.app-content {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.app-content .settings-panel > div {
-  line-height: 0;
-}
-.app-content .list {
-  touch-action: pan-y;
 }

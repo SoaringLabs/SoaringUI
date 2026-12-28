@@ -1,4 +1,18 @@
 -- Value controls share one contract. SetValue(value, true) never emits onChange.
+local function bindToggle(b,o,render)
+    function b:GetValue() return self.value end
+    function b:SetValue(v,silent)
+        v=not not v
+        if v==self.value then return end
+        self.value=v
+        render(silent or o.animate==false)
+        if not silent and o.onChange then o.onChange(v) end
+    end
+    b:SetScript("OnClick",function() b:SetValue(not b.value) end)
+    b:SetValue(o.value,true)
+    return b
+end
+
 local function toggle(parent, o, switch)
     local h, width = o.h or DS.size.controlMd, switch and 30 or 14
     local b = DS.createSurface(parent,{kind="Button",x=o.x,y=o.y,w=o.w or 150,h=h})
@@ -40,16 +54,6 @@ local function toggle(parent, o, switch)
         b.hover=false
         paint(true)
     end)
-    function b:GetValue() return self.value end
-    function b:SetValue(v,silent)
-        v=not not v
-        if v==self.value then return end
-        self.value=v
-        paint(silent)
-        Motion.tween(mark,switch and "switch" or "check",progress,v and 1 or 0,paintValue,nil,silent or o.animate==false)
-        if not silent and o.onChange then o.onChange(v) end
-    end
-    b:SetScript("OnClick",function() b:SetValue(not b.value) end)
     b:SetScript("OnEnter",function() b.hover=true; paint() end)
     b:SetScript("OnLeave",function() b.hover=false; paint() end)
     if not switch and o.animate~=false then
@@ -62,49 +66,110 @@ local function toggle(parent, o, switch)
         scale(0)
         Motion.press(b,rail,scale)
     end
-    b:SetValue(o.value,true)
-    return b
+    return bindToggle(b,o,function(snap)
+        paint(snap)
+        Motion.tween(mark,switch and "switch" or "check",progress,b.value and 1 or 0,paintValue,nil,snap)
+    end)
 end
 
-function DS.createCheckbox(parent,o) return toggle(parent,o,false) end
+local function chipCheckbox(parent, opts)
+    local w = opts.w or 150
+    local h = opts.h or DS.size.controlMd
+    local b=DS.createSurface(parent,{kind="Button",x=opts.x,y=opts.y,w=w,h=h})
+    local face=DS.createSurface(b,{w=w,h=h})
+    face:SetPoint("TOPLEFT",b,"TOPLEFT",0,0)
+    face:EnableMouse(false)
+    b.face=face
+    b.bg=DS.addFill(b,"bgInput")
+    b.bg:ClearAllPoints()
+    b.bg:SetAllPoints(face)
+    b.border=DS.addBorder(b,"borderControl",1,nil,face)
+    b._hovered=false
+
+    local checkBox = DS.createSurface(face, {
+        w = 12,
+        h = 12,
+        bg = "bgControlSubtle",
+        border = "borderControlHover",
+    })
+    checkBox:EnableMouse(false)
+    checkBox:SetPoint("RIGHT", face, "RIGHT", -10, 0)
+
+    local checkMark = DS.createIcon(checkBox, "check", {
+        size = 9,
+        thickness = 1.45,
+        color = "accentBright",
+        point = "CENTER",
+    })
+    checkMark:SetCheckProgress(0)
+    b.checkMark=checkMark
+
+    local label = DS.createText(b, {
+        w = w - 38,
+        h = h,
+        style = "control",
+        align = "LEFT",
+        text = opts.label or "",
+    })
+    label:SetPoint("LEFT", face, "LEFT", 10, 0)
+
+    local tint=Motion.colors("control",function(bg,rim,box,edge,text,ink)
+        b:SetSurface(bg,rim)
+        checkBox:SetSurface(box,edge)
+        DS.setTextColor(label,text)
+        checkMark:SetColor(ink)
+    end)
+    local function sync(snap)
+        local hover=b._hovered
+        if b.value then
+            tint(snap,hover and "accentSoft" or "accentTint",hover and "borderFocus" or "accentBorder",
+                "bgControlActive","accent",hover and "textPrimary" or "accentBright",hover and "textPrimary" or "accentBright")
+        else
+            tint(snap,hover and "bgControl" or "bgInput",hover and "borderControlHover" or "borderControl",
+                "bgControlSubtle",hover and "borderControlHover" or "borderControl",hover and "textSecondary" or "textMuted","accentBright")
+        end
+    end
+    local progress=0
+    local function draw(v)
+        progress=math.max(0,math.min(1,v))
+        checkMark:SetCheckProgress(progress)
+    end
+    local function paint(snap)
+        sync(snap)
+        Motion.tween(checkMark,"check",progress,b.value and 1 or 0,draw,nil,snap)
+    end
+    b:SetScript("OnEnter",function() b._hovered=true; sync(opts.animate==false) end)
+    b:SetScript("OnLeave",function() b._hovered=false; sync(opts.animate==false) end)
+    b:SetScript("OnHide",function() b._hovered=false; paint(true) end)
+    if opts.animate~=false then Motion.press(b,face) end
+    return bindToggle(b,opts,paint)
+end
+
+function DS.createCheckbox(parent,o)
+    if o.variant=="chip" then return chipCheckbox(parent,o) end
+    return toggle(parent,o,false)
+end
 function DS.createSwitch(parent,o) return toggle(parent,o,true) end
-
-function DS.createInput(parent,o)
-    local box=DS.createSurface(parent,{x=o.x,y=o.y,w=o.w or 200,h=o.h or 28,bg="bgInput",border="borderControl"})
-    local edit=CreateFrame("EditBox",nil,box)
-    box.edit=edit
-    edit:SetPoint("TOPLEFT",8,0)
-    edit:SetPoint("BOTTOMRIGHT",-8,0)
-    edit:SetFont(FONT_PATH,DS.type.control.size,"")
-    edit:SetMaxLetters(o.maxLetters or 128)
-    edit:SetAutoFocus(false)
-    DS.setTextColor(edit,"textPrimary")
-    local hint=DS.createText(box,{x=8,y=0,w=box:GetWidth()-16,h=box:GetHeight(),
-        text=o.placeholder or "",style="control",color="textFaint"})
-    fieldFeedback(box,edit,o)
-    edit:SetScript("OnEscapePressed",function() edit:ClearFocus() end)
-    edit:SetScript("OnEnterPressed",function()
-        edit:ClearFocus()
-        if o.onSubmit then o.onSubmit(edit:GetText()) end
-    end)
-    edit:SetScript("OnTextChanged",function()
-        local v=edit:GetText() or ""
-        hint:SetShown(v=="")
-        if not box.silent and o.onChange then o.onChange(v) end
-    end)
-    function box:SetValue(v,silent) self.silent=silent; edit:SetText(v or ""); self.silent=nil end
-    function box:GetValue() return edit:GetText() or "" end
-    box:SetValue(o.value,true)
-    return box
-end
 
 function DS.createDropdown(parent,o)
     local items,w,h=o.items,o.w or 180,o.h or 28
+    local custom=o.buildContent
+    assert((type(items)=="table" and not custom) or (not items and type(custom)=="function"),
+        "Dropdown expects either items or buildContent")
+    if custom then assert(type(o.menuHeight)=="number" and o.menuHeight>0,"Custom dropdown requires menuHeight") end
+    local menuWidth=o.menuWidth or w
     local b,pop
     b=DS.createSelectTrigger(parent,{x=o.x,y=o.y,w=w,h=h,placeholder=o.placeholder,colorMotion=o.animate~=false,
         onClick=function() pop:SetOpen(not pop:IsOpen()) end})
-    pop=DS.createPopover(b,{x=0,y=h+4,w=w,h=#items*26+8,trigger=b,centerMotion=true})
+    pop=DS.createPopover(b,{anchor=b,w=menuWidth,h=custom and o.menuHeight or #items*26+8,trigger=b})
     b.menu=pop
+    b:HookScript("OnHide",function() pop:SetOpen(false,true) end)
+    if custom then
+        local content=DS.createSurface(pop,{x=0,y=0,w=menuWidth,h=o.menuHeight})
+        function pop:SetItemsEnabled(enabled) content:SetShown(enabled) end
+        custom(content,b)
+        return b
+    end
     local rows={}
     function pop:SetItemsEnabled(enabled)
         for _,row in ipairs(rows) do row:EnableMouse(enabled) end
@@ -122,27 +187,11 @@ function DS.createDropdown(parent,o)
         if not silent and o.onChange then o.onChange(index,items[index]) end
     end
     for i,label in ipairs(items) do
-        rows[i]=DS.createButton(pop,{x=4,y=4+(i-1)*26,w=w-8,h=26,variant="menuItem",
+        rows[i]=DS.createButton(pop,{x=4,y=4+(i-1)*26,w=menuWidth-8,h=26,variant="menuItem",
             label=label,align="LEFT",padLeft=8,padRight=25,colorMotion="row",onClick=function() b:Select(i) end})
         rows[i].check=DS.createIcon(rows[i],"check",{point="RIGHT",ox=-8,size=9,color="accentBright"})
     end
     pop.rows=rows
-    pop:SetScript("OnShow",function(self)
-        self:RegisterEvent("GLOBAL_MOUSE_DOWN")
-        if not InCombatLockdown() then
-            self:SetPropagateKeyboardInput(true)
-            self:SetScript("OnKeyDown",function(menu,key)
-                if InCombatLockdown() then return end
-                menu:SetPropagateKeyboardInput(key~="ESCAPE")
-                if key=="ESCAPE" then menu:SetOpen(false) end
-            end)
-        end
-    end)
-    pop:SetScript("OnHide",function(self) self:UnregisterEvent("GLOBAL_MOUSE_DOWN"); self:SetScript("OnKeyDown",nil) end)
-    pop:SetScript("OnEvent",function()
-        if not b:IsMouseOver() and not pop:IsMouseOver() then pop:SetOpen(false) end
-    end)
-    b:HookScript("OnHide",function() pop:SetOpen(false,true) end)
     b:Select(o.value,true)
     return b
 end

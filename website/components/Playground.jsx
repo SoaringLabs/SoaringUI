@@ -1,18 +1,16 @@
 'use client'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { isLayout } from '../lib/layout'
-import { iconMap } from '../lib/catalog'
+import { iconNames, customDropdownExample, popoverExample } from '../lib/catalog'
 import {
   BUTTON_STATES,
   BUTTON_VARIANTS,
   COMPONENT_DOCS,
   buildCodeLines,
   inspectParam,
-  layoutSummary,
   measureComponent,
 } from '../lib/docs'
 import theme from '../../src/tokens/theme.json'
-import { Demo, Icon } from './Widgets'
+import { Demo, Icon, RoleFilterExample, RefreshExample } from './Widgets'
 import { GameSurface, useSession } from './Shell'
 
 const X_TICKS = Array.from({ length: 20 }, (_, i) => i * 50)
@@ -399,7 +397,6 @@ function ReadingEngraving({ doc, selectedItem, measured }) {
 export default function Playground({ entry }) {
   const [id, title, desc, defaults, event] = entry
   const doc = COMPONENT_DOCS[id]
-  const layoutMode = isLayout(id)
   const prefix = useId()
 
   const { notify } = useSession()
@@ -456,6 +453,7 @@ export default function Playground({ entry }) {
   }
 
   function updateField(key, rawValue) {
+    if (id === 'Input') setSearchDemoQuery('')
     setO((prev) => {
       const next = { ...prev }
       const item = doc.items.find((it) => it.key === key)
@@ -468,6 +466,18 @@ export default function Playground({ entry }) {
         delete next[key]
       } else {
         next[key] = rawValue
+      }
+      if (id === 'Text' && key === 'style') {
+        next.size = theme.type[rawValue].size
+        next.color = theme.type[rawValue].color
+      }
+      if (id === 'Button') {
+        if (key === 'iconOnly' && rawValue) {
+          next.icon ||= 'refresh'
+          if (prev.w === defaults.w) next.w = prev.h
+        }
+        if (key === 'icon' && !rawValue) next.iconOnly = false
+        if (prev.iconOnly && !next.iconOnly && prev.w === prev.h) next.w = defaults.w
       }
       return next
     })
@@ -495,24 +505,9 @@ export default function Playground({ entry }) {
   }
 
   const isAtInitial = JSON.stringify(defaults) === JSON.stringify(o)
-  const layoutMeta = layoutSummary(id, o)
 
-  const layoutEditors = layoutMode
-    ? [
-        { key: 'header', label: '标题栏', type: 'boolean' },
-        { key: 'toolbar', label: '工具栏', type: 'boolean' },
-        { key: 'sidebar', label: '侧边导航', type: 'boolean' },
-        { key: 'footer', label: '状态栏', type: 'boolean' },
-        ...(o.sidebar ? [{ key: 'right', label: '导航靠右', type: 'boolean' }] : []),
-        ...(o.sidebar && o.toolbar
-          ? [{ key: 'fullToolbar', label: '通栏工具栏', type: 'boolean' }]
-          : []),
-        { key: 'w', label: '宽', type: 'number', min: 320, max: 620 },
-        { key: 'h', label: '高', type: 'number', min: 160, max: 420 },
-      ]
-    : doc.editors || []
-
-  const demoOpts = id === 'SearchBox' ? { ...o, onChange: setSearchDemoQuery } : o
+  const editors = doc.editors || []
+  const demoOpts = id === 'Input' ? { ...o, onChange: setSearchDemoQuery } : o
   const demoKey = revision + ':' + JSON.stringify(o)
 
   const filteredActivities = SEARCH_ACTIVITIES.filter((name) =>
@@ -620,9 +615,9 @@ export default function Playground({ entry }) {
           </GameSurface>
         </div>
 
-        {layoutEditors.length > 0 && (
+        {editors.length > 0 && (
           <div className="doc-fields">
-            {layoutEditors.map((ed) => {
+            {editors.map((ed) => {
               const inputId = prefix + '-' + ed.key
               const docItem = doc.items.find((item) => item.key === ed.key)
               const status = docItem
@@ -739,6 +734,31 @@ export default function Playground({ entry }) {
         </small>
       </div>
 
+      {id === 'Icon' && (
+        <>
+          <h2>刷新状态</h2>
+          <GameSurface><RefreshExample /></GameSurface>
+          <Code title="Icon · refresh" source={`local _, ns = ...
+local UI = ns.SoaringUI
+local icon = UI.createIcon(UIParent, "refresh", {x=16, y=16, size=18, color="accent"})
+icon:SetBusy(true)
+-- 请求完成后调用 icon:SetBusy(false)`} />
+          <h2>图标库</h2>
+          <div className="doc-icon-grid">
+            {iconNames.map((name) => (
+              <button key={name} type="button" className="doc-pill-btn" aria-pressed={o.kind === name}
+                onClick={() => {
+                  updateField('kind', name)
+                  selectItem('kind')
+                }}>
+                <Icon name={name} side={20} />
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       {doc.showVariants && (
         <>
           <h2>样式与状态</h2>
@@ -759,10 +779,10 @@ export default function Playground({ entry }) {
                     <ButtonSwatch
                       variant={variant}
                       state="default"
-                      icon={id === 'IconButton' ? o.icon || 'refresh' : undefined}
-                      iconOnly={id === 'IconButton'}
+                      icon={o.icon}
+                      iconOnly={o.iconOnly}
                       label={['主要', '次要', '取消', '移除'][idx]}
-                      w={id === 'IconButton' ? 28 : 66}
+                      w={o.iconOnly ? 28 : 66}
                       h={25}
                     />
                   </button>
@@ -791,10 +811,10 @@ export default function Playground({ entry }) {
                     <ButtonSwatch
                       variant={id === 'Button' ? 'primary' : o.variant || 'secondary'}
                       state={st}
-                      icon={id === 'IconButton' ? o.icon || 'refresh' : undefined}
-                      iconOnly={id === 'IconButton'}
+                      icon={o.icon}
+                      iconOnly={o.iconOnly}
                       label={['默认', '悬停', '忙碌', '禁用'][idx]}
-                      w={id === 'IconButton' ? 28 : 66}
+                      w={o.iconOnly ? 28 : 66}
                       h={25}
                     />
                   </button>
@@ -820,55 +840,6 @@ export default function Playground({ entry }) {
               <span className="empty">没有匹配「{searchDemoQuery}」的活动</span>
             )}
           </div>
-        </div>
-      )}
-
-      {doc.statusTones && (
-        <GameSurface className="doc-tone-strip">
-          {doc.statusTones.map(([tone, label]) => {
-            const colorMap = {
-              success: 'var(--success)',
-              info: 'var(--textMuted)',
-              busy: 'var(--accentBright)',
-              warning: 'var(--warning)',
-              danger: 'var(--danger)',
-            }
-            const dotMap = {
-              success: 'var(--success)',
-              info: 'var(--textMuted)',
-              busy: 'var(--accent)',
-              warning: 'var(--warning)',
-              danger: 'var(--danger)',
-            }
-            return (
-              <div key={tone} className="doc-tone-cell">
-                <div className="status-badge" style={{ height: 22 }}>
-                  <span className="status-divider" aria-hidden="true" />
-                  <span
-                    className="status-dot"
-                    aria-hidden="true"
-                    style={{ background: dotMap[tone], boxShadow: 'none' }}
-                  />
-                  <span className="status-text" style={{ color: colorMap[tone] }}>
-                    {label}
-                  </span>
-                </div>
-                <small>{tone}</small>
-              </div>
-            )
-          })}
-        </GameSurface>
-      )}
-
-      {layoutMeta && (
-        <div className="doc-live-strip">
-          <strong>区域分配顺序</strong>
-          <span>
-            {layoutMeta.order.length ? layoutMeta.order.join(' → ') : '仅边框（无停靠区）'}
-          </span>
-          <code>
-            content: {layoutMeta.contentW} × {layoutMeta.contentH} ui
-          </code>
         </div>
       )}
 
@@ -898,15 +869,6 @@ export default function Playground({ entry }) {
               >
                 核心调用
               </button>
-              {layoutMode && (
-                <button
-                  type="button"
-                  aria-pressed={codeMode === 'skeleton'}
-                  onClick={() => setCodeMode('skeleton')}
-                >
-                  仅窗口骨架
-                </button>
-              )}
               <button type="button" className="doc-copy" onClick={handleCopyLua}>
                 <svg
                   width="14"
@@ -987,7 +949,7 @@ export default function Playground({ entry }) {
               </div>
             )}
 
-            {(id === 'Button' || id === 'IconButton') &&
+            {id === 'Button' &&
               (selectedItem.key === 'variant' || selectedItem.key === 'state') && (
                 <GameSurface className="doc-choice">
                   {(selectedItem.key === 'variant' ? BUTTON_VARIANTS : BUTTON_STATES).map(
@@ -1011,10 +973,10 @@ export default function Playground({ entry }) {
                                   : o.variant || 'secondary'
                             }
                             state={selectedItem.key === 'state' ? choice : 'default'}
-                            icon={id === 'IconButton' ? o.icon || 'refresh' : undefined}
-                            iconOnly={id === 'IconButton'}
+                            icon={o.icon}
+                            iconOnly={o.iconOnly}
                             label={caption}
-                            w={id === 'IconButton' ? 28 : 76}
+                            w={o.iconOnly ? 28 : 76}
                             h={25}
                           />
                           <span>{choice}</span>
@@ -1027,7 +989,7 @@ export default function Playground({ entry }) {
 
             {selectedItem.choices &&
               !(
-                (id === 'Button' || id === 'IconButton') &&
+                id === 'Button' &&
                 (selectedItem.key === 'variant' || selectedItem.key === 'state')
               ) && (
                 <div className="doc-pill-choices">
@@ -1086,12 +1048,12 @@ export default function Playground({ entry }) {
               <>
                 {selectedItem.dimension && (
                   <GameSurface className="doc-sketch">
-                    {id === 'Button' || id === 'IconButton' ? (
+                    {id === 'Button' ? (
                       <ButtonSwatch
                         variant={o.variant || 'primary'}
                         state={o.state || 'default'}
                         icon={o.icon}
-                        iconOnly={id === 'IconButton'}
+                        iconOnly={o.iconOnly}
                         label={o.label || '按钮'}
                         w={Math.min(measured.w, 190)}
                         h={Math.min(measured.h, 64)}
@@ -1209,6 +1171,42 @@ export default function Playground({ entry }) {
           })}
         </div>
       </section>
+      {id === 'Dialog' && <p><a href="/showcase#confirmation">查看确认框组合示例与防重复提交写法</a></p>}
+      {['Dropdown', 'ContextMenu'].includes(id) && (
+        <>
+          <h2>底层 API · Popover</h2>
+          <p>UI.createPopover(parent, opts) 创建独立浮层。传 w、h 指定大小，用 anchor 贴在控件下方，或用 x、y 相对父级左上角定位。atCursor=true 会在打开时按光标位置及父级边界翻转，光标不可用时使用 fallbackX、fallbackY。</p>
+          <p>用 Open()、Close() 或 SetOpen(open, instant) 切换，IsOpen() 查询目标状态。默认点击外部或非战斗时按 Esc 关闭，可分别设 closeOnOutside=false、closeOnEscape=false。使用 SelectTrigger 时传 trigger 同步箭头和按钮状态。</p>
+          <Code title="Button + Popover" source={popoverExample} />
+        </>
+      )}
+      {id === 'Dropdown' && (
+        <>
+          <h2>自定义弹层 · 多选职责</h2>
+          <p>勾选多个职责后，收起再展开仍会保留选择。点击外部或按 Esc 收起。</p>
+          <GameSurface style={{ minHeight: 144 }}>
+            <RoleFilterExample />
+          </GameSurface>
+          <Code title="Dropdown + Checkbox" source={customDropdownExample} />
+          <h2>底层 API · SelectTrigger</h2>
+          <p>
+            插件自行管理浮层时可调用 <code>UI.createSelectTrigger(parent, opts)</code>。
+            onClick 请求展开或收起，onClear 提供清除入口。用 SetValue 更新文字，用 SetOpen
+            同步按钮状态，用 SetOpenProgress(0) 或 SetOpenProgress(1) 更新箭头。
+          </p>
+          <Code title="独立触发器" source={`local _, ns = ...
+local UI = ns.SoaringUI
+local trigger
+trigger = UI.createSelectTrigger(UIParent, {
+    x=16, y=16, w=180, h=28, placeholder="选择职责",
+    onClick=function()
+        -- 在此打开插件自己的浮层
+    end,
+    onClear=function() trigger:SetValue(nil) end,
+})
+trigger:SetValue("治疗")`} />
+        </>
+      )}
     </>
   )
 }

@@ -1,7 +1,7 @@
 // Run with npm run build first. This checks the actual prerendered HTML.
 const fs = require('node:fs')
 const assert = require('node:assert/strict')
-const { catalog, iconMap, example } = require('../../website/lib/catalog')
+const { catalog, entries, iconMap, iconNames, example } = require('../../website/lib/catalog')
 const { COMPONENT_DOCS, buildCodeLines, inspectParam } = require('../../website/lib/docs')
 
 const dest = '.next/server/app/'
@@ -21,6 +21,23 @@ function verify(path, text) {
   return source
 }
 
+function groupIds(title) {
+  const start = entries.findIndex(([id]) => id === title)
+  assert(start >= 0)
+  const items = []
+  for (const entry of entries.slice(start + 1)) {
+    if (entry.length === 1) break
+    items.push(entry[0])
+  }
+  return items
+}
+assert.deepEqual(groupIds('基础控件'), ['Text', 'Icon', 'Button', 'Checkbox', 'Switch', 'Slider'])
+assert.deepEqual(groupIds('输入与选择'), ['Input', 'TextArea', 'Dropdown'])
+assert.deepEqual(groupIds('反馈与浮层'), ['Tooltip', 'ContextMenu', 'Dialog', 'Toast'])
+assert.deepEqual(groupIds('数据展示'), ['ListView', 'Table'])
+assert.deepEqual(groupIds('布局'), ['Surface', 'Window', 'Bar', 'Header'])
+assert.deepEqual(groupIds('导航'), ['Tabs', 'Sidebar'])
+
 // Verify new overview homepage (no longer defaulting to Button detail)
 const home = verify('/', '<h1>魔兽世界插件的 Lua 组件库</h1>')
 assert(home.includes('活动手册'), '/ missing hero Activity Manual')
@@ -33,7 +50,7 @@ for (const plate of ['plate-button.svg', 'plate-search.svg', 'plate-window.svg']
   assert(home.includes('/art/' + plate), '/ missing plate ' + plate)
 }
 
-// Verify all 42 prerendered component pages
+// Verify all prerendered component pages
 for (const entry of catalog) {
   const [id, name] = entry
   const path = componentRoutes.find(
@@ -86,18 +103,40 @@ for (const entry of catalog) {
     assert(call.includes('UI.createButton('))
     assert(!/variant = "primary"|w = 112|h = 28/.test(call))
 
-    assert.equal(html.match(/role="combobox"/g)?.length, 2, path)
+    assert.equal(html.match(/role="combobox"/g)?.length, 3, path)
+    assert(html.includes('仅图标'))
     assert(html.includes('secondary') && html.includes('primary'), path + ' missing variant defaults')
     assert(html.includes('SetControlEnabled'), path + ' missing SetControlEnabled note')
   }
-  if (id === 'IconButton') {
-    assert.equal(html.match(/role="combobox"/g)?.length, 3, path)
+  if (id === 'Bar') {
+    assert(html.includes('class="strip-bar"'))
+    for (const slot of ['left', 'center', 'right']) assert(raw.includes('control.' + slot))
   }
-  if (id === 'SearchBox') {
-    assert(html.includes('列表筛选联动'), path + ' missing SearchBox live filter demo')
+  if (id === 'Window') {
+    assert(html.includes('class="window-body"') && !html.includes('class="window-bar"'))
+    assert(raw.includes('control:BindDrag(control.body)') && raw.includes('control:Close()'))
+    assert(!raw.includes('title ='))
   }
-  if (['AppWindow', 'StandardWindow', 'SidebarWindow', 'DataWindow', 'SettingsWindow'].includes(id)) {
-    assert(html.includes('仅窗口骨架'), path + ' missing skeleton toggle')
+  if (id === 'Icon') {
+    assert(html.includes('doc-icon-grid'))
+    for (const name of iconNames) assert(html.includes(name), name)
+    assert(raw.includes('UI.createIcon(parent, "gearSix", {'))
+    assert(lines.some((line) => line.field === 'kind'))
+  }
+  if (id === 'Checkbox') assert(html.includes('chip') && raw.includes('onChange'))
+  if (id === 'Dialog') {
+    assert(raw.includes('control.body') && raw.includes('control:Open()') && !raw.includes('onConfirm'))
+    assert(html.includes('closeOnBackdrop') && html.includes('closeOnEscape'))
+  }
+  if (id === 'Icon') assert(html.includes('SetBusy'))
+  if (['Dropdown','ContextMenu'].includes(id)) assert(html.includes('UI.createPopover'))
+  if (id === 'Dropdown') {
+    assert(html.includes('自定义弹层') && html.includes('UI.createSelectTrigger') && html.includes('buildContent'))
+  }
+  if (id === 'TextArea') assert(doc.items.some((item) => item.key === 'SetValue'))
+  if (id === 'Input') {
+    assert(raw.includes('icon = "search"') && raw.includes('clearable = true'))
+    assert(html.includes('列表筛选联动'), path + ' missing Input live filter demo')
   }
   if (['Tooltip', 'ContextMenu', 'MinimapButton'].includes(id)) {
     assert(html.includes('doc-catalog-row'), path + ' missing API catalog entries')
@@ -110,6 +149,11 @@ assert(start.includes('/suistart') && start.includes('SoaringUI.lock'))
 const foundation = verify('/foundation', '<h1>设计规范')
 assert(foundation.includes('区分展示站样式与游戏内主题') && foundation.includes('动效引擎曲线'))
 const showcase = verify('/showcase', '<h1>插件案例')
+assert(foundation.includes('UI.addDivider') && foundation.includes('id="divider"'))
+assert(showcase.includes('id="status"') && showcase.includes('id="confirmation"'))
+assert(showcase.includes('dialog:Close()') && showcase.includes('setStatus'))
+assert(showcase.includes('id="settings"') && showcase.includes('id="empty-state"'))
+assert(showcase.includes('id="section"') && showcase.includes('href="/components/bar"'))
 assert(showcase.includes('活动手册') && showcase.includes('网页模拟与游戏实际效果的差异'))
 
 // Verify all local static icons and art assets

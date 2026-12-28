@@ -74,7 +74,12 @@ function DS.addDivider(parent, orientation, opts)
     opts = opts or {}
     local t = parent:CreateTexture(nil, opts.layer or "BORDER")
     DS.setFill(t, opts.color or "borderSubtle")
-    if orientation == "VERTICAL" then
+    if opts.length then
+        local vertical = orientation == "VERTICAL"
+        local thickness = opts.thickness or 1
+        t:SetSize(vertical and thickness or opts.length, vertical and opts.length or thickness)
+        t:SetPoint("TOPLEFT", opts.x or 0, -(opts.y or 0))
+    elseif orientation == "VERTICAL" then
         t:SetWidth(opts.thickness or 1)
         if opts.x then
             t:SetPoint("TOPLEFT", opts.x, -(opts.insetTop or 0))
@@ -117,6 +122,12 @@ function DS.addAccentBar(parent, width, insetY)
     return bar
 end
 
+local function rect(f,x,y,w,h)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT",x,-y)
+    f:SetSize(math.max(1,w),math.max(1,h))
+end
+
 function DS.createSurface(parent, opts)
     opts = opts or {}
     local f = CreateFrame(opts.kind or "Frame", opts.name, parent)
@@ -134,6 +145,15 @@ function DS.createSurface(parent, opts)
     end
     if opts.corners then
         DS.addCornerTicks(f, opts.cornerColor, opts.cornerLen)
+    end
+    -- Keep plain surfaces lightweight. Explicit zero still requests a content frame.
+    if opts.padding ~= nil then
+        local pad = opts.padding
+        f.content = CreateFrame("Frame", nil, f)
+        function f:Layout()
+            rect(self.content, pad, pad, self:GetWidth() - 2*pad, self:GetHeight() - 2*pad)
+        end
+        f:Layout()
     end
     function f:SetSurface(bgToken, borderToken)
         if self.bg and bgToken then DS.setFill(self.bg, bgToken) end

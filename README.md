@@ -6,7 +6,7 @@ SoaringUI is a Lua 5.1 UI library for World of Warcraft Forever addons. Embed it
 
 The website is an interactive reference for addon developers. The controls run in WoW, and no web component package is distributed.
 
-The Next.js App Router site renders the interactive overview, guides, and 42 component pages using the shared React game widgets. See examples under **website/lib/catalog.js** and API docs under **website/lib/docs.js**. Browser rendering approximates the game. The Gallery is a separate development addon.
+The Next.js App Router site renders the interactive overview, guides, and individual component pages using the shared React game widgets. See examples under **website/lib/catalog.js** and API docs under **website/lib/docs.js**. Browser rendering approximates the game. The Gallery is a separate development addon.
 
 ## Website
 
@@ -34,9 +34,35 @@ Copy the contents of dist/SoaringUI into the addon root. List SoaringUI.lua befo
 ```lua
 local _, ns = ...
 local UI = ns.SoaringUI
-local win = UI.createWindow(UIParent, { title="My addon", w=480, h=320 })
-UI.createSearchBox(win.body, { x=16, y=16, placeholder="Search" })
+local win = UI.createWindow(UIParent, { w=480, h=320 })
+local header = UI.createHeader(win.body, {
+    title="My addon", onClose=function() win:Close() end,
+})
+win:BindDrag(header)
+UI.createInput(win.body, {
+    x=16, y=header:GetHeight()+16, w=238, h=26,
+    icon="search", clearable=true, maxLetters=64, placeholder="Search",
+})
 ```
+
+## Basic controls
+
+Use `UI.createText(parent, opts)` for text and `UI.createIcon(parent, "gearSix", opts)` for an icon. The Icon page lists all supported names. Use `iconOnly=true` with Button for an icon button. For a filter chip use Checkbox with `variant="chip"`, `value` and `onChange(value)`. Clicks toggle the value automatically.
+
+The Showcase guide builds settings panels, empty views and status labels from basic controls. For older addons still using search boxes, controlled chips, status badges or resizable empty views, load the optional [compatibility example](examples/recipes/LegacyControls.lua) after SoaringUI.lua and before consumer code. It is excluded from the runtime. The isolated RallyCall integration test loads this example for legacy hosts.
+
+## Input and selection
+
+Use `createInput` for plain text and search. The optional `icon` and `clearable` settings work independently. Input and TextArea both expose `GetValue()`, `SetValue(text, silent)`, `SetFocus()`, `ClearFocus()` and `.edit`. TextArea still returns the native EditBox. Set `multiline=true` to keep newlines.
+
+Pass either `items` or `buildContent(content, trigger)` to `createDropdown`. A custom menu requires a positive `menuHeight`. The builder runs once. Put controls in `content`, store selections in the addon, update the caption with `trigger:SetValue(text)` and close with `trigger.menu:SetOpen(false)`. See the Dropdown page for a multi-select example. Use `createSelectTrigger` alone when the addon owns the popup.
+
+## Feedback and overlays
+
+- Replace `createLoading` with `UI.createIcon(parent, "refresh", {size=18, color="accent"})` and call `icon:SetBusy(true)` or `icon:SetBusy(false)`. Use Button for a clickable refresh action.
+- Replace `createStatusBadge` with a texture and Text. The Showcase example includes five tones and hides the group when the message is empty.
+- `UI.createDialog(parent, {w=420, h=280, padding=12})` covers its parent. Add your own title, text and buttons to `dialog.body` and call `dialog:Open()`. Move the former `onConfirm` action into the button handler and run it only if `dialog:Close()` returns true. Escape closes outside combat by default. Set `closeOnBackdrop=true` to allow dismissal by clicking the shade.
+- `UI.createPopover(parent, {anchor=button, w=180, h=80})` provides a floating surface. Use `atCursor=true` for cursor placement or `x` and `y` for explicit coordinates. Use `Open()`, `Close()`, `IsOpen()` or `SetOpen(open, instant)`. Set `closeOnOutside=false` or `closeOnEscape=false` when the host handles dismissal.
 
 ## Motion
 
@@ -51,7 +77,7 @@ The addon uses src/lua/Motion.lua for eased transitions, looping indicators and 
 - Sliders follow native dragging directly. Programmatic `SetValue(v)` animates the thumb and fill together. Pass true as the second argument for an immediate, silent update.
 - List views retain selection while scrolling. Use `Select(index, silent)` or `SetItems(items, selected)`. Tables preserve selection by record identity when sorting.
 - Standard centered buttons move down one UI unit on press while their hit area stays fixed. Use `pressFeedback=false` to opt out or `pressFeedback=true` to opt in for custom mouse handlers or left-aligned controls. Refresh icons support `pulseOnClick=true`. For real requests use `SetState("busy")` and `SetState("default")`.
-- Pass `interactive=true` to `createRoleIcon` or `createClassIcon` for a button with a native texture in `.icon`. The default remains a texture. For `createLoading`, this option enables click-to-pause. Use `SetBusy(active, instant)` for programmatic control.
+- Pass `interactive=true` to `createRoleIcon` or `createClassIcon` for a button with a native texture in `.icon`. The default remains a texture.
 - Use `tip:Begin(owner, {animate=true})` for reversible tooltip transitions. See the [component comparison](tests/parity.zh-CN.md) for test coverage and client differences.
 
 ## Build and verify
@@ -70,8 +96,16 @@ Use Lua 5.1 as `lua` on PATH. From the repository root, optional host integratio
 
 MIT. Includes RallyCall code by SoaringLabs and icon assets covered by Phosphor-LICENSE.txt. Game-native assets are referenced through client APIs.
 
-## Composable layouts
+## Composing a window
 
-Use standalone Header, Toolbar, Footer, Panel, Section or Divider controls, or use `UI.createAppWindow(parent, options)` to allocate regions from the outside in. Each optional region consumes one edge in `order`. The remaining rectangle is `app.content`. A bare window reserves only its border. Add custom regions in `docks` and reference them in `order`. Toggle an existing region with `app:SetRegionShown(key, visible)`. Anchor host content to the remaining frame or resize it in `onLayout(app, width, height)`.
+`UI.createWindow` provides a screen-clamped frame with show and close animations. Its `win.body` fills the window except for the inset given by `padding` (default 1). For a draggable window without a title bar, call `win:BindDrag(win.body)`. Supply a unique `name` for Esc dismissal.
 
-Open `/components/app-window` for an interactive example and copy either the scaffold or the full Lua sample. See the [layout example](README.zh-CN.md#组合窗口与独立布局组件) for custom regions. The web renderer uses `DockLayout` with the same configuration and named React slots. Run `npm run test:addon` with Lua 5.1 and Python 3 to check generated samples and compare Lua geometry against web insets.
+To migrate an existing window, move `title` to a separate Header, connect `onClose` to `win:Close()` and position the remaining controls below the header. The [starter addon](examples/SoaringStarter/Main.lua) shows the complete setup.
+
+Use `UI.createBar` for both toolbars and footers. Place controls in `bar.left`, `bar.center` and `bar.right`. The [starter](examples/SoaringStarter/Main.lua) uses `bg="bgFooter"` and updates the status label with `SetText`. Tabs and Sidebar are grouped under Navigation.
+
+The Showcase guide composes sections from Surface, text and controls. For a fixed divider, use `UI.addDivider(parent, "HORIZONTAL", {x=8, y=24, length=120})`. It returns a texture. Omit `length` to stretch with the parent. See Foundation for vertical lines and insets.
+
+To migrate from `UI.createPanel`, use `UI.createSurface` with explicit dimensions and offsets, `bg="bgToolbar"`, `border="borderSubtle"` and `padding=UI.layout.padding`. Any numeric padding, including zero, creates `surface.content`. Call `surface:Layout()` after resizing it. Omit padding to attach children directly to the surface.
+
+For a custom frame, start with `UI.createSurface` and anchor the header, toolbar, sidebar, content and footer as needed. Your addon controls placement, resizing, dragging and closing. See the [custom layout example](README.zh-CN.md#自定义布局).

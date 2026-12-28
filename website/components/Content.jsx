@@ -2,10 +2,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { componentMeta, components, groups, paths } from '../lib/pages'
-import { iconMap } from '../lib/catalog'
+import { iconMap, statusExample, confirmExample } from '../lib/catalog'
 import { COMPONENT_DOCS } from '../lib/docs'
 import theme from '../../src/tokens/theme.json'
-import { DataTable, Demo, Icon } from './Widgets'
+import { DataTable, Demo, Icon, Dialog } from './Widgets'
 import { GameSurface } from './Shell'
 import { motionSpec, usePresence } from '../lib/motion'
 import { CheckGlyph, CloseGlyph, SearchGlyph } from './glyphs'
@@ -27,11 +27,11 @@ function HomePage() {
             <small>地下城　　×</small>
           </div>
           <div className="doc-hero-row">
-            <Link href={paths.SearchBox} className="doc-hero-lookup">
+            <Link href={paths.Input} className="doc-hero-lookup">
               <SearchGlyph size={11} />
               <span>搜索活动…</span>
             </Link>
-            <Link href={paths.ToggleChip} className="doc-hero-chip">
+            <Link href={paths.Checkbox} className="doc-hero-chip">
               只看未满
             </Link>
           </div>
@@ -91,18 +91,18 @@ function HomePage() {
               <p>调整样式、尺寸和状态　↗</p>
             </div>
           </Link>
-          <Link className="doc-plate-card" href={paths.SearchBox}>
+          <Link className="doc-plate-card" href={paths.Input}>
             <img src="/art/plate-search.svg" alt="" width={130} height={84} />
             <div>
-              <b>搜索框</b> <small>SearchBox</small>
+              <b>输入框</b> <small>Input</small>
               <p>查看即时筛选与清除用法　↗</p>
             </div>
           </Link>
-          <Link className="doc-plate-card" href={paths.AppWindow}>
+          <Link className="doc-plate-card" href={paths.Window}>
             <img src="/art/plate-window.svg" alt="" width={130} height={84} />
             <div>
-              <b>组合窗口</b> <small>AppWindow</small>
-              <p>拆解活动手册的多区域布局　↗</p>
+              <b>插件窗口</b> <small>Window</small>
+              <p>试试拖动和关闭窗口　↗</p>
             </div>
           </Link>
         </div>
@@ -239,6 +239,23 @@ function FoundationPage() {
           </div>
         )
       })}
+
+      <h2 id="divider">基础绘制 · 分隔线</h2>
+      <p>
+        <code>UI.addDivider(parent, orientation, opts)</code> 返回一条纹理。省略
+        <code> length </code>时跟随父级伸缩。横线默认贴底，可用 edge="TOP" 或 y 定位，
+        用 insetLeft 和 insetRight 留白。竖线默认居中，可用 x 定位，用 insetTop 和 insetBottom 留白。
+      </p>
+      <p>指定 length 后，起点由 x 和 y 相对左上角定位。默认粗细为 1，颜色为 borderSubtle。</p>
+      <Code
+        title="随容器伸缩与固定长度"
+        source={`local _, ns = ...
+local UI = ns.SoaringUI
+local frame = UI.createSurface(UIParent, { x=16, y=16, w=312, h=94 })
+UI.addDivider(frame, "HORIZONTAL", { edge="TOP", insetLeft=8, insetRight=8 })
+UI.addDivider(frame, "VERTICAL", { x=80, insetTop=8, insetBottom=8 })
+UI.addDivider(frame, "HORIZONTAL", { x=96, y=46, length=120, thickness=2, color="accentBorder" })`}
+      />
 
       <h2>在 Lua 中使用主题令牌</h2>
       <Code
@@ -417,9 +434,11 @@ function ShowcaseDataCase({ title, columns, items }) {
       <div className="doc-showcase-case-head">
         <h3 style={{ margin: 0 }}>{title}</h3>
         <div className="doc-showcase-links">
-          <Link href={paths.SearchBox}>SearchBox</Link>
+          <Link href={paths.Input}>Input</Link>
           <Link href={paths.Table}>Table</Link>
-          <Link href={paths.EmptyState}>EmptyState</Link>
+          <a href="#status">状态标记</a>
+          <a href="#confirmation">确认框</a>
+          <a href="#empty-state">空状态示例</a>
         </div>
       </div>
       <GameSurface className="doc-showcase-stage">
@@ -451,7 +470,11 @@ function ShowcaseDataCase({ title, columns, items }) {
         {rows.length ? (
           <DataTable o={{ columns, items: rows, h: 130 }} />
         ) : (
-          <Demo id="EmptyState" o={{ w: 300, h: 110 }} />
+          <div className="empty-state" style={{ width: 300, maxWidth: '100%', height: 110 }}>
+            <span className="empty-rule" aria-hidden="true" />
+            <div className="empty-title">暂无活动</div>
+            <small className="empty-sub">试试其他筛选条件</small>
+          </div>
         )}
       </GameSurface>
     </section>
@@ -469,7 +492,7 @@ function ShowcasePage() {
           活动手册
           <small>可输入搜索、切换「只看未满」或选中条目；点击「创建队伍」进入 Button 文档</small>
         </span>
-        <Link href={paths.AppWindow}>查看 AppWindow 布局　↗</Link>
+        <Link href={paths.Bar}>查看通用栏用法　↗</Link>
       </div>
 
       <div className="doc-paper doc-guide">
@@ -483,12 +506,11 @@ function ShowcasePage() {
 
         <h2>活动手册组件拆解</h2>
         {[
-          ['AppWindow', '组合窗口', '外层容器按 order 自动切分标题栏、工具栏、列表与底栏'],
-          ['Header', '窗口标题栏', '承载品牌标题、副标题与关闭入口，并支持拖拽窗口'],
-          ['SearchBox', '搜索框', '工具栏左侧即时过滤，支持一键清空与 Esc 取消焦点'],
-          ['ToggleChip', '筛选标签', '工具栏右侧切换「只看未满」布尔条件'],
+          ['Header', '窗口标题栏', '承载品牌标题和副标题，由插件绑定关闭与拖动操作'],
+          ['Bar', '通用栏', '顶部放置搜索和筛选控件，底部放置统计与操作按钮'],
+          ['Input', '搜索框', '工具栏左侧即时过滤，支持一键清空与 Esc 取消焦点'],
+          ['Checkbox', '筛选标签', '使用 chip 外观切换「只看未满」条件'],
           ['ListView', '滚动列表', '主体区域复用可见行渲染活动列表并维持选中态'],
-          ['Footer', '底部状态栏', '左侧汇报当前筛选数量，右侧放置次要或主操作'],
           ['Button', '按钮', '底部「创建队伍」使用 primary 112 × 28 主按钮'],
         ].map(([compId, cn, role]) => (
           <Link key={compId} className="doc-jump" href={paths[compId]}>
@@ -500,8 +522,97 @@ function ShowcasePage() {
           </Link>
         ))}
 
+        <h2 id="settings">设置面板示例</h2>
+        <p>用 Surface 作为容器，每一项开关独立更新。可以按需替换其中一行为滑块或下拉菜单。</p>
+        <GameSurface>
+          <div className="settings-panel" style={{ width: 260, maxWidth: '100%' }}>
+            {['显示小地图按钮', '自动刷新', '仅显示可加入的队伍'].map((label, index) => (
+              <Demo key={label} id="Switch" o={{ label, value: index !== 2, w: '100%', h: 28 }} />
+            ))}
+          </div>
+        </GameSurface>
+        <Code
+          title="Surface + Switch"
+          source={`local _, ns = ...
+local UI = ns.SoaringUI
+local settings = UI.createSurface(UIParent, {
+    x=16, y=16, w=260, h=112, padding=8, bg="bgToolbar", border="borderSubtle",
+})
+local values = {true, true, false}
+for i, label in ipairs({"显示小地图按钮", "自动刷新", "仅显示可加入的队伍"}) do
+    UI.createSwitch(settings.content, {
+        x=4, y=(i-1)*32, w=236, h=28, label=label, value=values[i],
+        onChange=function(value) values[i]=value end,
+    })
+end`}
+        />
+
+        <h2 id="section">内容分区示例</h2>
+        <p>用 Surface 留出内边距，再将标题、说明和开关放进同一个内容区。各行高度和位置由插件决定。</p>
+        <GameSurface>
+          <div className="layout-section" style={{ width: 312, maxWidth: '100%', height: 94, padding: 8 }}>
+            <div style={{ lineHeight: '24px' }}>活动提醒</div>
+            <small>队伍满员时显示提示。</small>
+            <Demo id="Switch" o={{ w: 180, h: 28, label: '启用提醒', value: true }} />
+          </div>
+        </GameSurface>
+        <Code
+          title="Surface + Text + Switch"
+          source={`local _, ns = ...
+local UI = ns.SoaringUI
+local section = UI.createSurface(UIParent, {
+    x=16, y=16, w=312, h=94, bg="bgToolbar", border="borderSubtle", padding=8,
+})
+local body = section.content
+UI.createText(body, { x=0, y=0, w=296, h=24, text="活动提醒", style="body", color="accentBright" })
+UI.createText(body, { x=0, y=24, w=296, h=18, text="队伍满员时显示提示。", style="caption", color="textMuted" })
+UI.createSwitch(body, { x=0, y=46, w=180, h=28, label="启用提醒", value=true })`}
+        />
+
+        <h2 id="status">状态标记</h2>
+        <p>用一块 5 × 5 的色点和一行文字显示状态。传入空文本或 nil 时隐藏整组。</p>
+        <GameSurface className="doc-tone-strip">
+          {[
+            ['success', '已同步', 'success'], ['info', '等待中', 'textMuted'],
+            ['busy', '刷新中', 'accent'], ['warning', '版本提醒', 'warning'], ['danger', '同步失败', 'danger'],
+          ].map(([tone, label, color]) => (
+            <div key={tone} className="doc-tone-cell">
+              <div className="status-badge" style={{ height: 24 }}>
+                <span className="status-dot" style={{ background: `var(--${color})` }} />
+                <span className="status-text" style={{ color: `var(--${tone === 'busy' ? 'accentBright' : color})` }}>{label}</span>
+              </div>
+              <small>{tone}</small>
+            </div>
+          ))}
+        </GameSurface>
+        <Code title="Surface + Texture + Text" source={statusExample} />
+
+        <h2 id="confirmation">确认框</h2>
+        <p>在 Dialog 的内容区放置标题、说明和两个按钮。只在 Close() 返回 true 时执行一次确认动作。</p>
+        <GameSurface className="sample" style={{ minHeight: 192 }}>
+          <Dialog confirmation o={{ w: 312, h: 136, padding: 16, bg: 'bgFrame', border: 'borderDropdown',
+            borderSize: 1, corners: true, closeOnEscape: true, closeOnBackdrop: false }} />
+        </GameSurface>
+        <Code title="Dialog + Text + Button" source={confirmExample} />
+
+        <h2 id="empty-state">空状态示例</h2>
+        <p>没有匹配结果时显示提示，列表恢复后调用 empty:Hide()。分隔线、标题和提示文字都可以独立调整。</p>
+        <Code
+          title="Surface + Text + addDivider"
+          source={`local _, ns = ...
+local UI = ns.SoaringUI
+local empty = UI.createSurface(UIParent, {x=16, y=16, w=300, h=110})
+UI.addDivider(empty, "HORIZONTAL", {x=136, y=19, length=28, thickness=2, color="accentDim"})
+UI.createText(empty, {
+    x=0, y=31, w=300, h=22, text="暂无活动", style="body", align="CENTER", color="textSecondary",
+})
+UI.createText(empty, {
+    x=0, y=55, w=300, h=20, text="试试其他筛选条件", style="caption", align="CENTER", color="textFaint",
+})`}
+        />
+
         <h2>组合数据视图示例</h2>
-        <p>以下两组示例使用本地模拟数据，演示 SearchBox、可排序 Table 与 EmptyState 的联动。</p>
+        <p>以下两组示例使用本地模拟数据，演示 搜索框和可排序表格的联动。输入不存在的名称即可查看空状态。</p>
 
         <ShowcaseDataCase
           title="集结号 · RallyCall"
@@ -592,7 +703,7 @@ function StartPage() {
       </p>
       <Code
         title="Main.lua"
-        source={`local _, ns = ...\nlocal UI = ns.SoaringUI\nlocal win = UI.createAppWindow(UIParent, {\n    name = "MyAddonMainWindow",\n    w = 480,\n    h = 320,\n    header = { title = "我的插件", logo = true },\n    footer = { rightText = "SoaringUI " .. UI.version },\n})\nUI.createSearchBox(win.content, {\n    x = 16, y = 16, w = 238, h = 26,\n    placeholder = "搜索…",\n})`}
+        source={`local _, ns = ...\nlocal UI = ns.SoaringUI\nlocal win = UI.createWindow(UIParent, {\n    name = "MyAddonMainWindow",\n    w = 480,\n    h = 320,\n})\nlocal header = UI.createHeader(win.body, {\n    title = "我的插件",\n    onClose = function() win:Close() end,\n})\nwin:BindDrag(header)\nUI.createInput(win.body, {\n    icon = "search", clearable = true, maxLetters = 64,\n    x = 16, y = header:GetHeight() + 16, w = 238, h = 26,\n    placeholder = "搜索…",\n})`}
       />
 
       <h2>04　新插件内嵌与升级流程</h2>

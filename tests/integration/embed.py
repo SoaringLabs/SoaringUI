@@ -61,16 +61,23 @@ for line in io.lines(arg[1]..'/SoaringStarter.toc') do
 end
 assert(ns.SoaringUI and not ns.DS)
 assert(ns.SoaringUI.media.refresh=='Interface\\AddOns\\SoaringStarter\\Libs\\SoaringUI\\Refresh.tga')
-local win,button
+local win,button,status,header
 for _,f in ipairs(frames) do
+    if f.dragButton and f.close then header=f end
+    if f:GetText()=='准备就绪' then status=f end
     if f.name=='SoaringStarterWindow' then win=f end
     if f.caption and f.caption:GetText()=='记录一次' then button=f end
 end
 assert(not win:IsShown())
 SlashCmdList.SOARINGSTARTER()
 assert(win:IsShown())
+assert(header:GetParent()==win.body and button.point[3]==-header:GetHeight()-16)
+header:OnDragStart()
+assert(win.moving)
+header:OnDragStop()
+assert(not win.moving)
 button:OnClick()
-assert(win.footer.leftText:GetText()=='已记录 1 次')
+assert(status:GetText()=='已记录 1 次')
 SlashCmdList.SOARINGSTARTER()
 assert(not win:IsShown())
 """)
