@@ -8,22 +8,81 @@ The website is an interactive reference for addon developers. The controls run i
 
 The Next.js App Router site renders the interactive overview, guides, and individual component pages using the shared React game widgets. See examples under **website/lib/catalog.js** and API docs under **website/lib/docs.js**. Browser rendering approximates the game. The Gallery is a separate development addon.
 
+## What is stable in v1
+
+The [release notes](CHANGELOG.md) cover the changes from 0.2. The 1.x compatibility contract includes documented constructors, options and instance methods, the host namespace, semantic token names, callback conventions, manifest selection and lock verification. New optional features can land in minor releases. Removing a public entry point or changing its contract requires a major version. Internal modules, underscore fields, generated Lua ordering, exact colors and private frame trees may change. [The API test](tests/lua/api.lua) checks the minimum export set.
+
+Use `ns.SoaringUI` in every addon. The two existing hosts retain `ns.DS`. Constructors use a dot and instance methods use a colon. Coordinates start at the top left, with positive y pointing down. The host owns game data, actions, localization and saved variables. Load the runtime once per addon. A version number identifies the source API. Different selections from that version have different file hashes.
+
+## Direct embedding and upgrades
+
+Use Python 3.9+ in the SoaringUI checkout. This workflow places the runtime next to a TOC that lists `SoaringUI.lua` once before the first consumer. It works with both [RallyCall](examples/configs/RallyCall.json) and [LootBook](examples/configs/LootBook.json).
+
+```sh
+# Start a new addon in an empty directory. Its command will be /myaddon.
+python3 scripts/soaringui.py init ../MyAddon --starter
+python3 scripts/soaringui.py add ../MyAddon Drawer OverlayStack --icons refresh
+python3 scripts/soaringui.py build ../MyAddon --dry-run
+python3 scripts/soaringui.py build ../MyAddon --pin
+
+# Reproduce and verify a pinned build.
+python3 scripts/soaringui.py build ../MyAddon
+python3 scripts/soaringui.py check ../MyAddon
+
+# Review an upgrade from the new checkout. Only the last command applies it.
+python3 scripts/soaringui.py upgrade ../MyAddon --dry-run
+python3 scripts/soaringui.py upgrade ../MyAddon --pin
+```
+
+For an existing addon without a manifest, omit `--starter` and add the TOC line yourself. Skip initialization when a manifest already exists. The project path contains `SoaringUI.json` and `SoaringUI.lock`. The CLI finds a single TOC in that directory or under `addon/<name>`. For other layouts pass `--addon-dir path/inside/project` to build, check or upgrade. Run the host's existing packaging command afterwards.
+
+Commit the manifest and lock. Keep both license files in the package. A normal build can restore missing pinned files. A changed local runtime, conflicting license or unrelated texture blocks overwriting. Removed icons stay on disk for review. With a clean checkout the lock records its Git revision. Source archives and edited checkouts use a `content:` fingerprint. File hashes are always checked. `check` also compares a fresh render when the source version matches the pin. `upgrade` defaults to preview. The CLI leaves host Lua, TOC entries and the game's AddOns folder alone.
+
+## Interaction recipes
+
+The [settings example](examples/patterns/Layers.lua) and [loot example](examples/patterns/Rows.lua) run in the Gallery as `/sui Layers` and `/sui Rows`. Each has a matching JSON selection. The website at `/patterns` displays their source and uses synthetic data for the interactive previews.
+
+### Layers
+
+Create one `UI.createOverlayStack(owner)` for a window. Pass it as `stack` to Drawer, Dialog, Dropdown, Popover or ContextMenu. Opt-in leaves the existing host dismissal path intact for other controls.
+
+```lua
+local stack = UI.createOverlayStack(window)
+local settings = UI.createDrawer(window.body, { stack=stack, w=240, padding=12 })
+local confirm = UI.createDialog(window.body, { stack=stack, closeOnBackdrop=true })
+UI.createButton(settings.body, { x=0, y=0, w=100, h=28, label="Reset",
+    onClick=function() confirm:Open() end,
+})
+settings:Open()
+```
+
+- `stack:Top()` keeps returning a closing frame until it hides. `stack:Dismiss()` consumes one Escape, including repeats during an exit. It returns false for an empty stack, external edit focus or combat lockdown. Focus inside the top layer clears first. A layer with `closeOnEscape=false` protects layers below it. Set `keyboard=false` on the stack when your host already routes Escape.
+- `stack:Attach(frame, {onDismiss=fn, closeOnOutside=true, anchor=button})` binds a custom child once. The callback receives the frame and should close it. Omit the callback to use its `Close` method. Outside clicks ignore the top layer and its anchor. Call `stack:Raise(frame)` to bring an already visible custom layer back to the front. Built-in controls do this automatically when reversing an exit. `stack:Clear()` immediately hides all layers. Hiding the owner clears them too.
+- `UI.createDrawer(parent, opts)` supports `side="left"` or `"right"` (default), `w`, `h`, `padding`, `bg`, `border`, `closeOnOutside` (off by default) and `closeOnEscape`. Put content in `.body`. Use `Open(instant)`, `Close(instant)`, `SetOpen(open, instant)` and `IsOpen()`. Open and close return whether the target state changed. A drawer clips its face to the panel bounds and respects reduced motion.
+
+### Rows
+
+- `UI.createScrollbar(parent, {h=140, visible=5, total=20, step=1, onChange=fn})` uses zero-based offsets. Call `Wheel(delta)`, `GetValue()` or `SetValue(value, silent)`. The default snaps to whole units. Use `snap=false` for fractions. `SetRange(visible, total, offset)` silently clamps and returns the new offset. The thumb hides when everything fits.
+- `UI.createScrollArea` continues to expose `.view`, `.child`, `.track`, `.thumb`, `SetViewportHeight`, `SetContentHeight`, `GetScroll` and `ScrollTo`. Wheel and drag report changed pixel offsets through `onScroll`. Programmatic scrolling remains silent.
+- `UI.createRowPool(parent, {count=n, create=fn, bind=fn, reset=fn, key=fn})` creates n frames once via `create(parent, slot)`. `Update(items, first)` calls `bind(row, item, index, slot)` for visible items. First, index and slot start at one. The optional `key(item, index)` supplies stable identity for in-place edits. `reset(row, oldItem, oldIndex)` releases stale presentation and owned tooltips. `Clear()` releases and hides rows.
+- Store `pool:Token(row)` on mouse-down and call `pool:Get(row, token)` on click to retrieve the current item and index. A recycled binding returns nil. ListView performs this check internally and accepts `key` and `onReset`. Keep record selection and filtering in the host.
+
 ## Website
 
-Use Node.js 22.13+ and npm in the `website/` directory. Install with `npm ci`, then run `npm run dev`. For a local production build, run `npm run build` and `npm start -- --hostname 127.0.0.1 --port 4173`. Pages include `/` (overview), `/components/button`, `/foundation`, `/showcase` and `/start`.
+Use Node.js 22.13+ and npm in the `website/` directory. Install with `npm ci`, then run `npm run dev`. For a local production build, run `npm run build` and `npm start -- --hostname 127.0.0.1 --port 4173`. Pages include `/` (overview), `/components/button`, `/foundation`, `/showcase`, `/patterns` and `/start`.
 
-For Vercel import the SoaringUI repository with the root directory set to **website** and the Next.js preset. Include files outside the root directory so the build can read `VERSION` and `src/tokens/theme.json`. The build command is `npm run build`. Leave the output directory at its framework default. No Python, Lua, secrets or external services are needed to build the site. Only public assets belong in website/public/. From the repository root, `python3 scripts/preview.py` builds the compact six-control `dist/Sampler.html` preview locally.
+For Vercel import the SoaringUI repository with the root directory set to **website** and the Next.js preset. Include files outside the root directory so the build can read `VERSION`, `examples/patterns/` and `src/tokens/theme.json`. The build command is `npm run build`. Leave the output directory at its framework default. No Python, Lua, secrets or external services are needed to build the site. Only public assets belong in website/public/. From the repository root, `python3 scripts/preview.py` builds the compact six-control `dist/Sampler.html` preview locally.
 
-## Package a new addon
+## ZIP-only embedding
 
-Python 3.9+ is sufficient. The library builds independently of the website and other addon repositories. The example keeps only its TOC, Main.lua and dependency lock in source.
+Choose this separate workflow for a clean addon whose TOC loads `Libs/SoaringUI/`. Its lock has a different format. Python 3.9+ is sufficient. The library builds independently of the website and other addon repositories. The example keeps only its TOC, Main.lua and dependency lock in source.
 
 ```sh
 python3 scripts/build.py --runtime-only
 python3 scripts/embed.py examples/SoaringStarter
 ```
 
-Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-0.2.0.zip --output MyAddon.zip`.
+Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-1.0.0.zip --output MyAddon.zip`.
 
 The packager targets a clean, single-TOC addon directory. It includes TOC, Lua, XML, supported game media and licenses. It adds Libs/SoaringUI only inside the output ZIP. Each addon ships its own private copy. This reduces duplicated source maintenance, not installed size. Existing custom release pipelines can instead use manual embedding.
 
@@ -33,7 +92,7 @@ Save [this example](examples/configs/Minimal.json) as `SoaringUI.json` in the ad
 
 ```json
 {
-  "version": "0.2.0",
+  "version": "1.0.0",
   "components": ["Button", "Dialog"],
   "icons": ["refresh"]
 }
@@ -46,7 +105,7 @@ python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom
 python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
 ```
 
-Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-0.2.0.zip`. Full builds and Gallery keep their existing paths.
+Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-1.0.0.zip`. Full builds and Gallery keep their existing paths.
 
 - `icons` is optional. List external textures by key — `refresh`, `usersThree`, `gearSix`, `xRegular`, `plus`, `user`. Geometric icons such as `check`, `close` and `search` need no file. Header includes settings and logo textures. Logo and MinimapButton include the default logo.
 - [The module registry](scripts/components.py) lists all components. Names starting with an underscore are private. [The RallyCall example](examples/configs/RallyCall.json) includes Dialog and the controls used by the legacy recipes. It leaves host artwork and legacy wrappers to the addon.
@@ -74,7 +133,7 @@ UI.createInput(win.body, {
 
 Use `UI.createText(parent, opts)` for text and `UI.createIcon(parent, "gearSix", opts)` for an icon. The Icon page lists all supported names. Use `iconOnly=true` with Button for an icon button. For a filter chip use Checkbox with `variant="chip"`, `value` and `onChange(value)`. Clicks toggle the value automatically.
 
-The Showcase guide builds settings panels, empty views and status labels from basic controls. For older addons still using search boxes, controlled chips, status badges or resizable empty views, load the optional [compatibility example](examples/recipes/LegacyControls.lua) after SoaringUI.lua and before consumer code. It is excluded from the runtime. The isolated RallyCall integration test loads this example for legacy hosts.
+The Showcase guide builds settings panels, empty views and status labels from basic controls. For older addons still using search boxes, controlled chips, status badges or resizable empty views, load the optional [compatibility example](examples/recipes/LegacyControls.lua) after SoaringUI.lua and before consumer code. It is excluded from the runtime. Current RallyCall and LootBook integrations do not require these wrappers.
 
 ## Input and selection
 
@@ -117,7 +176,11 @@ npm test
 npm run test:addon
 ```
 
-Use Lua 5.1 as `lua` on PATH. From the repository root, optional host integration tests (`python3 scripts/integration.py`) use disposable copies of sibling RallyCall and LootBook checkouts and LootBook's Python environment with lupa.lua51. No game data or account access is required. The Lua sources are ordered fragments of one file. Edit them and rebuild. Do not load them individually.
+From the repository root, `python3 scripts/verify.py` runs the addon suite with Lua 5.1. Set `LUA` to an explicit executable if needed. Add `--hosts` to run both real sibling suites in disposable copies, including the RallyCall package tests and LootBook community data. For custom paths use `python3 scripts/integration.py --help`. The host tests require a Python environment with `lupa.lua51` (normally LootBook's virtual environment). The runner updates only the pinned version literal in the scratch test sources, verifies candidate bytes in the resulting ZIPs and runs mixed-version tests when previous runtimes are available. It never edits the original checkouts or installs addons.
+
+The build emits runtime, Gallery and source ZIPs under `dist/`, plus `SoaringUI-1.0.0-SHA256SUMS.txt`. Tests rebuild the ZIPs from the source archive in an empty directory. Edit the ordered fragments in `src/lua/` and rebuild. Do not load them individually. After a reviewed runtime change, refresh the starter lock with `python3 scripts/embed.py examples/SoaringStarter --pin` and rebuild the source package.
+
+For in-game acceptance use the separate Gallery. Test both recipes with normal and reduced motion, varied UI scales, rapid Escape, reopening, combat changes and both addons enabled. Browser previews and mock frames cannot verify real client rendering, event order or protected input.
 
 MIT. Includes RallyCall code by SoaringLabs and icon assets covered by Phosphor-LICENSE.txt. Game-native assets are referenced through client APIs.
 

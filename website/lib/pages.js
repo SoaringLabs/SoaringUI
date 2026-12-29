@@ -3,6 +3,7 @@ import { catalog, entries } from './catalog'
 export const guides = {
   Start: ['接入指南', 'Quick start'],
   Foundation: ['设计规范', 'Foundation'],
+  Patterns: ['交互范例', 'Patterns'],
   Showcase: ['插件案例', 'Showcase'],
 }
 
@@ -13,6 +14,7 @@ export const paths = {
   Start: '/start',
   Foundation: '/foundation',
   Showcase: '/showcase',
+  Patterns: '/patterns',
 }
 for (const [id] of catalog) {
   paths[id] = '/components/' + id.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()

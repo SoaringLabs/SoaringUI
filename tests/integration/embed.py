@@ -38,6 +38,8 @@ with TemporaryDirectory() as folder:
     (addon/'.env').write_text('private')
     build()
     original = output.read_bytes()
+    build()
+    assert output.read_bytes() == original
     altered = work/'altered.zip'
     with ZipFile(library) as src, ZipFile(altered,'w') as dest:
         for name in src.namelist():

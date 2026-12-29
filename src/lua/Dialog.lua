@@ -19,27 +19,29 @@ function DS.createDialog(parent,o)
     function shade:Open()
         if open then return end
         open=true
-        bindEscape(self,o.closeOnEscape~=false)
+        if not o.stack then bindEscape(self,o.closeOnEscape~=false) end
         DS.transitionDialog(self,card,self:GetAlpha(),1,nil,"dialog")
+        if o.stack then o.stack:Raise(self) end
     end
     function shade:Close()
         if not open then return false end
         open=false
-        bindEscape(self,false)
+        if not o.stack then bindEscape(self,false) end
         DS.transitionDialog(self,card,self:GetAlpha(),0,function() self:Hide() end,"dialog")
         return true
     end
     if o.closeOnBackdrop then
         shade:SetScript("OnMouseDown",function(self,button)
-            if button=="LeftButton" then self:Close() end
+            if button=="LeftButton" and (not o.stack or o.stack:Top()==self) then self:Close() end
         end)
     end
     shade:SetScript("OnHide",function(self)
         open=false
-        bindEscape(self,false)
+        if not o.stack then bindEscape(self,false) end
         Motion.stop(self)
         self:SetAlpha(0)
         if self:IsShown() then self:Hide() end
     end)
+    if o.stack then o.stack:Attach(shade,o) end
     return shade
 end

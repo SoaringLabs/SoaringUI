@@ -189,5 +189,6 @@ function DS.createContextMenu(parent, opts)
         DS.appear(self, "menu", self.position)
     end
 
+    attachMenu(menu,opts)
     return menu
 end

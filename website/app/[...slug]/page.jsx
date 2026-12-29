@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { paths, idForPath, pageTitle, components } from '../../lib/pages'
+import Patterns from '../../components/Patterns'
 import Content from '../../components/Content'
 
 export const dynamicParams = false
@@ -28,5 +29,6 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const id = await resolveId(params)
+  if (id === 'Patterns') return <Patterns />
   return <Content key={id} id={id} />
 }

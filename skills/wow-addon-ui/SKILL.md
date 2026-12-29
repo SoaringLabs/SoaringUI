@@ -1,14 +1,22 @@
 ---
 name: wow-addon-ui
-description: Build or refine SoaringLabs World of Warcraft addon interfaces with SoaringUI, including RallyCall and LootBook. Use for Lua frames, widgets, addon design tokens, interaction previews, and UI consistency checks.
+description: Build, integrate and verify SoaringUI for World of Warcraft Forever addons, including RallyCall and LootBook. Use for Lua controls, in-game UI, private runtime upgrades and interaction previews.
 ---
 
 # SoaringUI
 
-Find the SoaringUI checkout beside the addon repo or in ~/Desktop/Personal/SoaringUI. Check the version header of the consumer's DesignSystem.lua or SoaringUI.lua. Use website/lib/catalog.js for executable examples, README.zh-CN.md for integration, and src/tokens/theme.json for color, typography, spacing and motion. The deployed consumer may be pinned to a different version.
+Find the checkout beside the host project or under `~/Desktop/Personal/SoaringUI`. Read the host's TOC, `SoaringUI.json`, `SoaringUI.lock` and installed Lua header before choosing APIs. Each host pins its own version and selection. Read the matching README and inspect `scripts/components.py`, `src/tokens/theme.json`, `website/lib/catalog.js` and `examples/patterns/`.
 
-- Reuse ns.SoaringUI controls before drawing raw frames. Existing RallyCall and LootBook code can continue using ns.DS. Call constructors with a dot and instance methods with a colon. x and y are offsets from the top left, positive down for y. Use the API of the pinned version.
-- Keep translations, persistence, fetching, filtering, combat-sensitive actions and product branding in the host. Supply localized labels and allow longer strings. Use semantic tokens and check hover, disabled, focus, keyboard dismissal, clipping and reopening.
-- Instantiate once, update in place. A recycled row must point to its current record. Reset stale hover, tooltip and selection. Stop updates when idle and avoid assigning protected behavior in combat.
-- For library changes edit src/lua/ and src/tokens/, then run python3 scripts/build.py. Keep examples and Gallery in sync. Run Lua 5.1 tests/lua/run.lua, node tests/integration/examples.cjs, and the applicable host suites. scripts/vendor.py reports drift without writing until the reviewed SHA is supplied. Preserve unrelated working changes. Avoid pushing an upgrade into unrelated plugins.
-- Check rendered controls in the static site and compare with /sui when game access is safe and authorized. Separate mock tests, browser evidence, installation and actual client acceptance. Never use a simulated screenshot as an in-game baseline.
+## Work in the right layer
+
+- Use `ns.SoaringUI`. RallyCall and LootBook also expose `ns.DS`. Use a dot for constructors and a colon for methods. Coordinates start at the top left with positive y pointing down.
+- Keep translations, fetching, filtering, record selection, combat-sensitive actions, branding and persistence in the host. Account for long labels and native tooltip ownership. Prefer semantic tokens and composition.
+- In 1.x use one optional `OverlayStack` per owner. A host with its own Escape path can pass `keyboard=false` and call `Dismiss()`. Do not bind a second keyboard handler. Check rapid dismissal, focus, outside clicks, combat transitions and reopening. See `examples/patterns/Layers.lua`.
+- Use `ScrollArea` for a native pixel viewport or `Scrollbar` for custom offsets. `RowPool:Update(items, first)` starts at one. Use stable record keys, reset stale hover and tooltips, and check a press token before acting on a recycled row. Retain an existing optimized host pool when appropriate. See `examples/patterns/Rows.lua`.
+
+## Build and verify
+
+- For direct embedding run `python3 scripts/soaringui.py check PATH` and `upgrade PATH --dry-run` from the library root. Only use `upgrade PATH --pin` for an authorized, reviewed upgrade. Regular `build PATH` reproduces the lock. Preserve unrelated host edits and do not edit generated Lua. For a TOC loading `Libs/SoaringUI/`, keep using `scripts/embed.py` and its matching ZIP lock.
+- For library changes edit `src/lua/` and `src/tokens/`. Maintain selective dependencies, API compatibility, site, Gallery and both READMEs. Run `python3 scripts/build.py`, review the runtime and update the example lock with `python3 scripts/embed.py examples/SoaringStarter --pin` when needed.
+- Run `python3 scripts/verify.py` with Lua 5.1 and Node 22.13+. Use `--hosts` for isolated RallyCall and LootBook tests when both checkouts are available. Run `npm run build && npm test` in `website/`.
+- Distinguish mock tests, web rendering, package verification, installation and real-client results. In an authorized safe client use `/sui Layers`, `/sui Rows` and `/sui <component>` to check layout, interaction and idle cleanup. Never treat a web preview as in-game evidence.

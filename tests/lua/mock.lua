@@ -18,6 +18,8 @@ for word in ([[SetPoint ClearAllPoints SetAllPoints SetSize SetWidth SetFrameStr
     RegisterEvent UnregisterEvent AddLine SetOwner SetText StartMoving StopMovingOrSizing]]):gmatch("%S+") do
     methods[word]=function() end
 end
+function methods:RegisterEvent(name) self.events[name]=true end
+function methods:UnregisterEvent(name) self.events[name]=nil end
 function methods:IsMovable() return self.movable end
 function methods:SetFocus()
     if self.focused then return end
@@ -94,12 +96,20 @@ function methods:GetHeight() return self.h or 432 end
 function methods:IsOwned() return false end
 function methods:SetVerticalScroll(v) self.scroll=v end
 function methods:GetVerticalScroll() return self.scroll or 0 end
-function methods:Hide() self.shown=false;if self.OnHide then self:OnHide() end end
-function methods:Show() self.shown=true;if self.OnShow then self:OnShow() end end
+function methods:Hide()
+    if not self.shown then return end
+    self.shown=false
+    if self.OnHide then self:OnHide() end
+end
+function methods:Show()
+    if self.shown then return end
+    self.shown=true
+    if self.OnShow then self:OnShow() end
+end
 function methods:SetShown(v) if v then self:Show() else self:Hide() end end
 function methods:IsShown() return self.shown end
 function CreateFrame(kind,name,parent)
-    local o=setmetatable({kind=kind,parent=parent,name=name,shown=true},{__index=methods})
+    local o=setmetatable({kind=kind,parent=parent,name=name,shown=true,events={}},{__index=methods})
     frames[#frames+1]=o
     return o
 end

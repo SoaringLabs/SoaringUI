@@ -1,4 +1,18 @@
+local function attachMenu(frame,opts)
+    if opts.stack then
+        opts.stack:Attach(frame, {
+            closeOnEscape=opts.closeOnEscape, closeOnOutside=opts.closeOnOutside~=false,
+            anchor=opts.anchor or opts.trigger,
+        })
+    end
+end
+
 local function watchMenu(frame,opts,active)
+    if opts.stack then
+        -- Reversing a fade may leave the frame shown throughout.
+        if active then opts.stack:Raise(frame) end
+        return
+    end
     bindEscape(frame,active and opts.closeOnEscape~=false)
     if opts.closeOnOutside==false then return end
     -- Hosts may already handle game events on the menu itself.

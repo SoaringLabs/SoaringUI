@@ -49,6 +49,23 @@ local function attachSamples(page)
     return page
 end
 
+local function attachPatterns(page)
+    local views, tabs = {}, nil
+    local stage = UI.createSurface(page, {x=0,y=88,w=480,h=246,bg="bgInput"})
+    local names = {"Layers", "Rows"}
+    local function selectPattern(i)
+        tabs:Select(i)
+        for n,view in pairs(views) do if n~=i then view:Hide() end end
+        if not views[i] then
+            views[i] = ns.patterns[names[i]](stage, "SoaringUIGallery", ns)
+        else
+            views[i]:Show()
+        end
+    end
+    tabs = UI.createTabs(page, {x=0,y=40,width=128,items={"分层关闭","逐行浏览"},onChange=selectPattern})
+    return selectPattern
+end
+
 local function build()
     win=UI.createWindow(UIParent,{name="SoaringUIGalleryFrame",w=700,h=438})
     ns.gallery=win
@@ -150,10 +167,12 @@ local function build()
     UI.createText(section.content,{x=0,y=24,w=296,h=18,text="队伍满员时显示提示。",style="caption",color="textMuted"})
     UI.createSwitch(section.content,{x=0,y=46,w=180,h=28,label="启用提醒",value=true})
     win.samples=attachSamples(page(8,"单项对照    /    Web Preview"))
-    win.nav=UI.createSidebar(root,{x=12,y=16,w=140,items={"操作与选择","文本与搜索","浮层与提示","列表与表格","魔兽专属","设计规范","设置与图标","单项对照"},
+    win.selectPattern=attachPatterns(page(9,"交互范例    /    Patterns"))
+    win.nav=UI.createSidebar(root,{x=12,y=16,w=140,items={"操作与选择","文本与搜索","浮层与提示","列表与表格","魔兽专属","设计规范","设置与图标","单项对照","交互范例"},
         onChange=function(i)
             for n,f in ipairs(pages) do f:SetShown(n==i) end
             if i==8 and not win.samples.current then win.samples.selectSample(1) end
+            if i==9 then win.selectPattern(win.requestedPattern or 1) end
         end})
     win.nav:Select(1)
     local footer=UI.createBar(root,{y=368,h=32,bg="bgFooter",padding=12})
@@ -163,6 +182,14 @@ SLASH_SOARINGUIGALLERY1="/sui"
 SlashCmdList.SOARINGUIGALLERY=function(arg)
     local key=(arg or ""):match("^%s*(.-)%s*$"):lower()
     if key~="" then
+        if key=="layers" or key=="rows" then
+            if not win then build() end
+            win:Show()
+            win.requestedPattern = key=="layers" and 1 or 2
+            win.nav:Select(9)
+            win.requestedPattern = nil
+            return
+        end
         for i,spec in ipairs(ns.samples) do
             if spec.id:lower()==key or spec.label==key then
                 if not win then build() end
@@ -172,7 +199,7 @@ SlashCmdList.SOARINGUIGALLERY=function(arg)
                 return
             end
         end
-        print("SoaringUI · /sui Button  /sui Input  /sui Tabs  /sui Dropdown  /sui Tooltip  /sui Dialog")
+        print("SoaringUI · /sui Button  /sui Input  /sui Tabs  /sui Dropdown  /sui Tooltip  /sui Dialog  /sui Layers  /sui Rows")
     elseif not win then build()
     elseif win:IsShown() then win:Hide()
     else win:Show() end
