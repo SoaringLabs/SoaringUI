@@ -165,7 +165,7 @@ export function Action({
   )
 }
 
-function Toggle({ id, o, onChange }) {
+export function Toggle({ id, o, onChange }) {
   const [local, setLocal] = useState(!!o.value)
   const active = onChange ? o.value : local
   const toggle = () => (onChange || setLocal)(!active)

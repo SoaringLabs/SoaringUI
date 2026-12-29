@@ -10,7 +10,10 @@ DEPENDENCIES = {
     'SlidingSegments': ('Button',),
     'SegmentedControl': ('Surface', 'Text'),
     'SelectTrigger': ('Button',),
-    'ScrollArea': ('Surface',),
+    'Scrollbar': ('Surface',),
+    'ScrollArea': ('Scrollbar',),
+    'OverlayStack': (),
+    'Drawer': ('Surface', '_Menu'),
     '_Escape': (),
     '_Menu': ('_Escape',),
     'Popover': ('Surface', '_Menu'),
@@ -31,7 +34,8 @@ DEPENDENCIES = {
     'Toast': ('Surface', 'Text'),
     'Tabs': ('SlidingSegments',),
     'Sidebar': ('Button',),
-    'ListView': ('Button', 'ScrollArea'),
+    'RowPool': (),
+    'ListView': ('Button', 'ScrollArea', 'RowPool'),
     'Table': ('ListView',),
     '_Bar': ('Surface',),
     'Bar': ('_Bar',),
@@ -72,17 +76,19 @@ def resolve(components, icons):
 
 
 def read_config(path, version):
-    config = json.loads(path.read_text(encoding='utf-8-sig'))
+    return validate_config(json.loads(path.read_text(encoding='utf-8-sig')), version)
+
+
+def validate_config(config, version):
     if not isinstance(config, dict) or set(config) - {'version', 'components', 'icons'}:
         raise ValueError('Expected an object with version, components and optional icons')
     if config.get('version') != version:
         raise ValueError(f'Expected SoaringUI version {version}')
-    config.setdefault('icons', [])
     for key, allowed in [('components', COMPONENTS), ('icons', TEXTURES.keys())]:
-        values = config.get(key)
+        values = config.get(key, [] if key == 'icons' else None)
         if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
             raise ValueError(f'{key} must be an array of names')
         unknown = set(values) - allowed
         if unknown:
             raise ValueError(f'Unknown {key}: {", ".join(sorted(unknown))}')
-    return config['components'], config['icons']
+    return config['components'], config.get('icons', [])

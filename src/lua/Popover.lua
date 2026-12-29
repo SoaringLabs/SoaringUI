@@ -62,9 +62,16 @@ function DS.createPopover(parent, opts)
     function pop:Open() self:SetOpen(true) end
     function pop:Close() self:SetOpen(false) end
     pop:HookScript("OnHide",function(self)
-        if goal==1 then self:SetOpen(false,true) end
+        if goal==1 then
+            self:SetOpen(false,true)
+        elseif progress>0 then
+            -- The owner can disappear before a closing tween reaches zero.
+            Motion.stop(self)
+            render(0)
+        end
     end)
     render(0)
     pop:Hide()
+    attachMenu(pop,opts)
     return pop
 end

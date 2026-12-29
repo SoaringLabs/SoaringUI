@@ -5,12 +5,20 @@ import json
 from pathlib import Path
 import re
 import tempfile
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = 'Libs/SoaringUI/'
 MEDIA = b'local _, ns = ...\nns.SoaringMediaPath = "Libs\\\\SoaringUI\\\\"\n'
 EXTENSIONS = {'.toc', '.lua', '.xml', '.tga', '.blp', '.ogg', '.mp3', '.wav', '.ttf', '.otf'}
+
+
+def zipfile_entry(name):
+    # embed.py also ships as a standalone file without the build module.
+    entry = ZipInfo(name)
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    return entry
 
 
 def runtime(path):
@@ -74,7 +82,8 @@ def package(addon, library, output, pin=False):
         staged = Path(folder) / output.name
         with ZipFile(staged, 'w', ZIP_DEFLATED) as archive:
             for name, data in entries.items():
-                archive.writestr(addon.name+'/'+name, data)
+                entry = zipfile_entry(addon.name+'/'+name)
+                archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
         if pin:
             lockfile.write_text(json.dumps(lock, indent=2)+'\n')
         staged.replace(output)

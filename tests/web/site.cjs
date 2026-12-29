@@ -43,7 +43,7 @@ const home = verify('/', '<h1>魔兽世界插件的 Lua 组件库</h1>')
 assert(home.includes('活动手册'), '/ missing hero Activity Manual')
 assert(home.includes('创建队伍'), '/ missing primary CTA')
 assert(!home.includes('/sui Button'), '/ should render overview, not Button detail')
-for (const navHref of ['/', '/components/button', '/start', '/foundation', '/showcase']) {
+for (const navHref of ['/', '/components/button', '/start', '/foundation', '/showcase', '/patterns']) {
   assert(home.includes('href="' + navHref + '"'), '/ missing nav link ' + navHref)
 }
 for (const plate of ['plate-button.svg', 'plate-search.svg', 'plate-window.svg']) {
@@ -143,7 +143,7 @@ for (const entry of catalog) {
   }
 }
 
-// Verify all 3 guide pages
+// Verify all 4 guide pages
 const version = fs.readFileSync('../VERSION', 'utf8').trim()
 const start = verify('/start', '<h1>接入指南')
 assert(start.includes('/suistart') && start.includes('SoaringUI.lock'))
@@ -159,6 +159,27 @@ for (const cmd of [
   'python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin',
 ]) {
   assert(start.includes(cmd), '/start missing command: ' + cmd)
+}
+for (const cmd of ['init ../MyAddon --starter', 'build ../MyAddon --pin', 'check ../MyAddon', 'upgrade ../MyAddon --dry-run']) {
+  assert(start.includes('python3 scripts/soaringui.py ' + cmd))
+}
+assert(home.includes('rel="icon"') && home.includes('/icon.svg'))
+const patterns = verify('/patterns', '<h1>交互范例')
+const catalogPage = verify('/components/button', '/sui Button')
+for (const name of ['OverlayStack', 'Drawer', 'Scrollbar', 'RowPool']) {
+  assert(patterns.includes('UI.create' + name), name)
+  assert(patterns.includes('id="' + name + '"'), name)
+  assert(catalogPage.includes('href="/patterns#' + name + '"'), 'missing search result for ' + name)
+}
+const snippets = [...patterns.matchAll(/<pre>([\s\S]*?)<\/pre>/g)].map(([,text]) =>
+  text.replaceAll('&quot;', '"').replaceAll('&#x27;', "'").replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>').replaceAll('&amp;', '&'))
+for (const id of ['Layers','Rows']) {
+  assert(patterns.includes('/sui ' + id))
+  for (const ext of ['lua','json']) {
+    const path = '../examples/patterns/' + id + '.' + ext
+    assert(snippets.includes(fs.readFileSync(path,'utf8')), path + ' diverged from the site')
+  }
 }
 const foundation = verify('/foundation', '<h1>设计规范')
 assert(foundation.includes('区分展示站样式与游戏内主题') && foundation.includes('动效引擎曲线'))
@@ -181,5 +202,5 @@ for (const art of ['landscape.jpg', 'plate-button.svg', 'plate-search.svg', 'pla
 console.log(
   'PASS overview homepage, ' +
     catalog.length +
-    ' prerendered component pages, 3 guides, local icons & art assets',
+    ' prerendered component pages, 4 guides, local icons & art assets',
 )

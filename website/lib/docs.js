@@ -486,6 +486,9 @@ const COMPONENT_DOCS = {
       { key: 'h', label: '高', type: 'number', min: 22, max: 40 },
     ],
     items: [
+      p('stack', 'table', 'nil', '浮层管理', '传入 UI.createOverlayStack(owner) 的返回值，让同一窗口内的浮层按次序关闭。'),
+      p('closeOnEscape', 'boolean', 'true', 'Esc 关闭', '设为 false 可关闭该层的快捷键行为。'),
+      p('closeOnOutside', 'boolean', 'true', '外部点击', '设为 false 以保留打开状态。'),
       p('items', 'table', '与 buildContent 二选一', '选项数组', '普通单选模式使用字符串列表。每行高 26，总高度为 #items * 26 + 8。'),
       p('menuWidth', 'number', '触发器宽度', '弹层宽度', '默认与触发器同宽，弹层相对触发器居中。'),
       p('menuHeight', 'number', '自定义模式必填', '弹层高度', '自定义内容需要指定正数高度。普通列表自动计算。'),
@@ -551,6 +554,9 @@ const COMPONENT_DOCS = {
     art: 'search',
     note: '网页中点击或右键按钮模拟打开。游戏内默认读取光标位置（GetCursorPosition）定位并在靠近父容器边缘时自动翻转方向；非战斗态支持按 Esc 关闭，战斗锁定（InCombatLockdown）期间不会拦截键盘输入。',
     items: [
+      p('stack', 'table', 'nil', '浮层管理', '传入 UI.createOverlayStack(owner) 的返回值，让同一窗口内的浮层按次序关闭。'),
+      p('closeOnEscape', 'boolean', 'true', 'Esc 关闭', '设为 false 可关闭该层的快捷键行为。'),
+      p('closeOnOutside', 'boolean', 'true', '外部点击', '设为 false 以保留打开状态。'),
       p('minW', 'number', '176', '最小宽度', '菜单最小外框宽度，短标题和短操作名仍不窄于此值。'),
       p('maxW', 'number', '264', '最大宽度', '长标题（最多 2 行折行）与长选项宽度受此上限约束。'),
       p('rowH', 'number', '28', '行高', '每条菜单操作按钮的高度。'),
@@ -581,6 +587,7 @@ const COMPONENT_DOCS = {
       { key: 'closeOnBackdrop', label: '点击遮罩关闭', type: 'boolean' },
     ],
     items: [
+      p('stack', 'table', 'nil', '浮层管理', '传入 UI.createOverlayStack(owner) 的返回值，让同一窗口内的浮层按次序关闭。'),
       p('w', 'number', '312', '卡片宽度', '卡片水平居中。', { defaultValue: 312, dimension: 'w' }),
       p('h', 'number', '136', '卡片高度', '卡片垂直居中。', { defaultValue: 136, dimension: 'h' }),
       p('padding', 'number', '12', '内边距', 'control.body 与卡片四边的距离。', { defaultValue: 12 }),
@@ -798,6 +805,8 @@ const COMPONENT_DOCS = {
       { key: 'h', label: '高', type: 'number', min: 84, max: 200 },
     ],
     items: [
+      cb('key', 'function', '记录本身', '行标识', 'key(item, index) 返回稳定的记录 ID，适合会原地更新的数据。'),
+      cb('onReset', 'function', 'nil', '回收行', '复用行更换记录前执行 onReset(row, oldItem, oldIndex)，可清理悬停提示。'),
       p('items', 'table', '{}', '数据数组', '传给列表的数据项；默认用 tostring 渲染，也可配 format 格式化。'),
       p('w', 'number', '260', '列表宽度', '右侧固定留 6 UI 单位给滚动条轨道，行宽为 w - 6。', {
         defaultValue: 260,

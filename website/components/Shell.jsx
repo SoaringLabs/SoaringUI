@@ -64,6 +64,20 @@ const NAV_ITEMS = [
   ['Start', '接入指南'],
   ['Foundation', '设计规范'],
   ['Showcase', '插件案例'],
+  ['Patterns', '交互范例'],
+]
+
+const searchGroups = [
+  ...groups,
+  {
+    title: '交互范例',
+    items: [
+      ['OverlayStack', '浮层栈'],
+      ['Drawer', '抽屉'],
+      ['Scrollbar', '滚动条'],
+      ['RowPool', '行复用'],
+    ],
+  },
 ]
 
 export default function Shell({ children, current, Link, paths }) {
@@ -90,7 +104,7 @@ export default function Shell({ children, current, Link, paths }) {
   }, [current])
 
   const query = filter.trim().toLowerCase()
-  const filtered = groups
+  const filtered = searchGroups
     .map(({ title, items }) => ({
       title,
       total: items.length,
@@ -124,7 +138,7 @@ export default function Shell({ children, current, Link, paths }) {
           {items.map(([id, name]) => (
             <Link
               key={id}
-              href={paths[id]}
+              href={paths[id] || paths.Patterns + '#' + id}
               className="doc-aside-link"
               title={name + ' ' + id}
               aria-current={current === id ? 'page' : undefined}

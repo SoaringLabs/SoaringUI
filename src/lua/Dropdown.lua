@@ -8,7 +8,8 @@ function DS.createDropdown(parent,o)
     local b,pop
     b=DS.createSelectTrigger(parent,{x=o.x,y=o.y,w=w,h=h,placeholder=o.placeholder,colorMotion=o.animate~=false,
         onClick=function() pop:SetOpen(not pop:IsOpen()) end})
-    pop=DS.createPopover(b,{anchor=b,w=menuWidth,h=custom and o.menuHeight or #items*26+8,trigger=b})
+    pop=DS.createPopover(b,{anchor=b,stack=o.stack,closeOnEscape=o.closeOnEscape,closeOnOutside=o.closeOnOutside,
+        w=menuWidth,h=custom and o.menuHeight or #items*26+8,trigger=b})
     b.menu=pop
     b:HookScript("OnHide",function() pop:SetOpen(false,true) end)
     if custom then

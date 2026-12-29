@@ -1,0 +1,19 @@
+# SoaringUI changes
+
+## 1.0.0
+
+This is the first stable Lua API for Forever 16001. Each addon still ships a private runtime. Existing 0.2 manifests can upgrade without changing their component lists.
+
+- **Direct embedding.** `scripts/soaringui.py` creates a starter, adds controls and textures, verifies installed files and previews upgrades. It reads the existing RallyCall and LootBook lock format. The separate ZIP-only workflow in `embed.py` remains supported.
+- **Layered dismissal.** Opt a window into `OverlayStack` to route Escape and outside clicks through the top layer. `Drawer` provides a reversible, clipped left or right panel. Existing menus and dialogs keep their standalone behavior unless given a stack.
+- **Scrolling and reuse.** `Scrollbar` supports integer row offsets and pixel offsets. `ScrollArea` shares its draggable thumb. `RowPool` binds custom rows and invalidates outstanding presses when their record changes. ListView and Table use it internally.
+- **Working examples.** `/patterns`, `/sui Layers` and `/sui Rows` share the same Lua sources. The examples use synthetic recruitment settings and loot data.
+- **Verification.** The build emits a checksum file. Tests rebuild all three archives from the source ZIP and exercise isolated component selections. Optional host tests verify the exact Lua bytes packaged by both consumers.
+
+### Upgrading from 0.2
+
+Keep the previous host manifest and lock available for rollback. From the SoaringUI checkout run `python3 scripts/soaringui.py upgrade ../MyAddon --dry-run`. Review, apply with `--pin`, run the host suite and verify in game. Restore the previous manifest, lock, runtime and assets together to roll back. An ignored runtime can be reconstructed by running the old builder at the original revision.
+
+The old `vendor.py` command is a read-only check for the two direct hosts. It no longer replaces legacy files. ZIP-only hosts should continue using `embed.py` and their matching library archive. Neither workflow downloads dependencies or edits another addon automatically.
+
+The [English guide](README.md) and [中文指南](README.zh-CN.md) describe compatibility, integration paths and the client checklist.

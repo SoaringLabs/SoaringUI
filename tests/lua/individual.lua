@@ -14,7 +14,31 @@ end
 local o = {w=240, h=84, width=60, items={"One","Two"}, labels={"A","B"},
     class="MAGE", role="TANK", interactive=true, quality=1, item=6948,
     logo=true, onSettings=function() end, clearable=true, text="Test"}
-if name=="Icon" then
+if name=="OverlayStack" then
+    local stack = create(UIParent)
+    assert(not ui.createSurface and not stack:Top() and not stack:Dismiss())
+elseif name=="RowPool" then
+    local pool = create(UIParent,{count=2,
+        create=function(parent) return CreateFrame("Frame",nil,parent) end,
+        bind=function(row,item) row.label=item end})
+    pool:Update({"a","b","c"},2)
+    assert(pool.rows[1].label=="b" and pool:Get(pool.rows[2])=="c")
+    pool:Clear()
+    assert(not pool:Get(pool.rows[2]))
+elseif name=="Drawer" then
+    local panel = create(UIParent,{w=240,h=84})
+    panel:Open()
+    advance(1)
+    assert(panel.body and panel:IsOpen() and panel.face.point[4]==0)
+    panel:OnKeyDown("ESCAPE")
+    advance(1)
+    assert(not panel:IsShown() and not ui.createOverlayStack)
+elseif name=="Scrollbar" then
+    local track = create(UIParent,{h=120,visible=4,total=10})
+    assert(not ui.createScrollArea and track:GetValue()==0)
+    track:Wheel(-1)
+    assert(track:GetValue()==1)
+elseif name=="Icon" then
     assert(create(UIParent,"check",{}))
     assert(not pcall(create,UIParent,"refresh",{}))
 elseif name=="MinimapButton" then

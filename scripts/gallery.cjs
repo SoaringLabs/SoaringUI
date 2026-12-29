@@ -15,5 +15,10 @@ for (const entry of catalog) {
   if(id==='MinimapButton')result.push('    control:SetParent(parent)','    control:SetFrameStrata("HIGH")','    control:SetFrameLevel(parent:GetFrameLevel()+1)')
   result.push('    return control','  end },')
 }
-result.push('}')
+result.push('}', 'ns.patterns = {}')
+// The UIParent parameter scopes the unchanged, copyable snippet to this stage.
+for (const id of ['Layers','Rows']) {
+  const source = require('node:fs').readFileSync('examples/patterns/'+id+'.lua', 'utf8')
+  result.push('ns.patterns.'+id+' = function(UIParent, ...)', source, 'end')
+}
 process.stdout.write(result.join('\n')+'\n')

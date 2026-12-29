@@ -1,88 +1,52 @@
--- Reusable ScrollArea with slim bronze thumb that hides when content fits
+-- A native pixel viewport using the same thumb as standalone row-based lists.
 function DS.createScrollArea(parent, opts)
-    local x = opts.x or 0
-    local y = opts.y or 0
-    local w = opts.w or 300
-    local h = opts.h or 300
-    local step = opts.step or DS.size.rowHeight
-    local trackOffset = opts.trackOffset or 2
-
+    opts = opts or {}
+    local x, y = opts.x or 0, opts.y or 0
+    local w, h = opts.w or 300, opts.h or 300
     local view = CreateFrame("ScrollFrame", nil, parent)
     view:SetPoint("TOPLEFT", x, -y)
     view:SetSize(w, h)
-
     local child = CreateFrame("Frame", nil, view)
     child:SetSize(w, h)
     view:SetScrollChild(child)
     view:EnableMouseWheel(true)
 
-    local track = DS.createSurface(parent, {
-        x = x + w + trackOffset,
-        y = y,
-        w = DS.size.scrollW,
-        h = h,
-        bg = "scrollTrack",
+    local track = DS.createScrollbar(parent, {
+        x=x+w+(opts.trackOffset or 2), y=y, h=h,
+        minThumb=28, step=opts.step or DS.size.rowHeight, snap=false,
+        onChange=function(value)
+            view:SetVerticalScroll(value)
+            if opts.onScroll then opts.onScroll(value) end
+        end,
     })
-    local thumb = DS.createSurface(track, {
-        x = 0,
-        y = 0,
-        w = DS.size.scrollW,
-        h = h,
-        bg = "scrollThumb",
-    })
-    track:Hide()
-
-    local viewHeight = h
-    local contentHeight = h
-
-    local function syncThumb(offset)
-        local range = math.max(0, contentHeight - viewHeight)
-        if range <= 0 then
-            track:Hide()
-            return
-        end
-        track:Show()
-        local thumbH = math.max(28, math.floor(viewHeight * viewHeight / contentHeight))
-        local maxTravel = math.max(1, viewHeight - thumbH)
-        local ratio = math.max(0, math.min(1, (offset or 0) / range))
-        thumb:SetHeight(thumbH)
-        thumb:ClearAllPoints()
-        thumb:SetPoint("TOP", 0, -math.floor(ratio * maxTravel))
+    local api = {view=view, child=child, track=track, thumb=track.thumb}
+    local contentHeight, hidden = h, false
+    local function layout()
+        child:SetHeight(math.max(h, contentHeight))
+        local value = track:SetRange(h, contentHeight, view:GetVerticalScroll())
+        if value ~= view:GetVerticalScroll() then view:SetVerticalScroll(value) end
+        if hidden then track:Hide() end
     end
-
-    view:SetScript("OnMouseWheel", function(self, delta)
-        local range = self.GetVerticalScrollRange and self:GetVerticalScrollRange()
-            or math.max(0, contentHeight - viewHeight)
-        local nextY = math.max(0, math.min(range, self:GetVerticalScroll() - delta * step))
-        self:SetVerticalScroll(nextY)
-        syncThumb(nextY)
-        if opts.onScroll then opts.onScroll(nextY) end
-    end)
-
-    view:SetScript("OnVerticalScroll", function(_, offset)
-        syncThumb(offset)
-    end)
-
-    local api = { view = view, child = child, track = track, thumb = thumb }
+    view:SetScript("OnMouseWheel", function(_, delta) track:Wheel(delta) end)
+    view:SetScript("OnVerticalScroll", function(_, value) track:SetValue(value, true) end)
+    view:HookScript("OnHide", function() hidden=true; track:Hide() end)
+    view:HookScript("OnShow", function() hidden=false; layout() end)
 
     function api:SetViewportHeight(nextH)
-        viewHeight = nextH
-        view:SetHeight(nextH)
-        track:SetHeight(nextH)
-        syncThumb(view:GetVerticalScroll())
+        h = nextH
+        view:SetHeight(h)
+        track:SetHeight(h)
+        layout()
     end
 
     function api:SetContentHeight(nextH)
-        contentHeight = math.max(viewHeight, nextH)
-        child:SetHeight(contentHeight)
-        syncThumb(view:GetVerticalScroll())
+        contentHeight = nextH
+        layout()
     end
 
     function api:ScrollTo(offset)
-        local range = math.max(0, contentHeight - viewHeight)
-        local clamped = math.max(0, math.min(range, offset or 0))
-        view:SetVerticalScroll(clamped)
-        syncThumb(clamped)
+        track:SetValue(offset or 0, true)
+        view:SetVerticalScroll(track:GetValue())
     end
 
     function api:GetScroll()

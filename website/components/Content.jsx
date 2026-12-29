@@ -147,6 +147,11 @@ function HomePage() {
           <span>查阅实际游戏主题中的颜色、字号、尺寸、动效曲线与 Lua 调用方法</span>
           <span aria-hidden="true">→</span>
         </Link>
+        <Link className="doc-jump" href={paths.Patterns}>
+          <b>交互范例</b>
+          <span>体验设置抽屉和可复用列表，复制与游戏内图鉴共用的 Lua 源码</span>
+          <span aria-hidden="true">→</span>
+        </Link>
         <Link className="doc-jump" href={paths.Showcase}>
           <b>插件案例</b>
           <span>查看完整窗口拆解、交互列表与网页模拟和游戏客户端实测的差异说明</span>
@@ -660,7 +665,7 @@ UI.createText(empty, {
   )
 }
 
-const SUI_VERSION = process.env.NEXT_PUBLIC_SUI_VERSION || '0.2.0'
+const SUI_VERSION = process.env.NEXT_PUBLIC_SUI_VERSION || '1.0.0'
 
 function StartPage() {
   return (
@@ -673,7 +678,27 @@ function StartPage() {
         SoaringUI 是内嵌在魔兽世界插件中的 Lua 5.1 UI 组件库（面向无限服 16001）。本网站仅用于查阅文档、调参与复制示例代码；实际控件在游戏客户端运行，玩家无需单独安装组件库。
       </p>
 
-      <h2>01　准备环境并构建示例插件</h2>
+      <h2>新建插件或升级现有插件</h2>
+      <p>
+        如果运行库与 TOC 放在同一目录，使用下面的命令。新插件用空目录生成示例，构建后可在游戏中输入
+        <code>/myaddon</code>。已有插件保留自己的 TOC 和业务文件，直接从检查与升级预览开始。
+      </p>
+      <Code title="新建插件 · Python 3.9+" source={`python3 scripts/soaringui.py init ../MyAddon --starter
+python3 scripts/soaringui.py add ../MyAddon Drawer OverlayStack
+python3 scripts/soaringui.py build ../MyAddon --pin`} />
+      <Code title="检查与升级预览 · 只读" source={`python3 scripts/soaringui.py check ../MyAddon
+python3 scripts/soaringui.py upgrade ../MyAddon --dry-run`} />
+      <p>
+        审阅差异后用 <code>upgrade ../MyAddon --pin</code> 同步版本并更新锁文件。日常运行
+        <code>build ../MyAddon</code>。需要自己排布控件时，查看
+        <Link className="doc-link" href={paths.Patterns}>交互范例</Link>。
+      </p>
+      <h2>仅在发布包中内嵌运行库</h2>
+      <p>
+        下面介绍另一种独立接入方式。若 TOC 加载 <code>Libs/SoaringUI</code>，使用
+        <code>embed.py</code> 生成插件 ZIP。两种流程的锁文件格式不同，请在同一插件中选用一种。
+      </p>
+      <h3>01　准备环境并构建示例插件</h3>
       <p>
         准备 Python 3.9 或更高版本。构建独立运行库和打包插件不依赖 Node.js、网站构建或游戏客户端目录。在 SoaringUI 仓库根目录执行：
       </p>
@@ -682,14 +707,14 @@ function StartPage() {
         source={'python3 scripts/build.py --runtime-only\npython3 scripts/embed.py examples/SoaringStarter'}
       />
 
-      <h2>02　安装到游戏并用 /suistart 验证</h2>
+      <h3>02　安装到游戏并用 /suistart 验证</h3>
       <p>
         将生成的 <code>dist/SoaringStarter.zip</code> 解压到客户端的{' '}
         <code>Interface/AddOns</code> 目录。登录游戏并在插件列表中启用{' '}
         <code>SoaringStarter</code>，在聊天框输入 <code>/suistart</code> 即可打开或收起示例窗口。
       </p>
 
-      <h2>03　在自己的插件中加载与创建窗口</h2>
+      <h3>03　在自己的插件中加载与创建窗口</h3>
       <p>
         参考 <code>examples/SoaringStarter</code>，复制后重命名目录、同名 <code>.toc</code>、全局窗口名与斜杠命令。在{' '}
         <code>.toc</code> 元数据之后依次列出运行库与业务文件（打包脚本会自动把库文件和图标放进发布包的{' '}
@@ -708,7 +733,7 @@ function StartPage() {
         source={`local _, ns = ...\nlocal UI = ns.SoaringUI\nlocal win = UI.createWindow(UIParent, {\n    name = "MyAddonMainWindow",\n    w = 480,\n    h = 320,\n})\nlocal header = UI.createHeader(win.body, {\n    title = "我的插件",\n    onClose = function() win:Close() end,\n})\nwin:BindDrag(header)\nUI.createInput(win.body, {\n    icon = "search", clearable = true, maxLetters = 64,\n    x = 16, y = header:GetHeight() + 16, w = 238, h = 26,\n    placeholder = "搜索…",\n})`}
       />
 
-      <h2>04　新插件内嵌与升级流程</h2>
+      <h3>04　新插件内嵌与升级流程</h3>
       <p>
         首次接入或审阅新版本并确认升级时，使用 <code>--pin</code> 生成或更新{' '}
         <code>SoaringUI.lock</code>，并将锁文件提交到插件仓库。日常打包省略 <code>--pin</code>
@@ -748,9 +773,9 @@ function StartPage() {
         <code>ns.SoaringMediaPath = "Libs\\SoaringUI\\"</code> 并保留两份许可证文件。
       </div>
 
-      <h2>05　游戏内图鉴</h2>
+      <h2>游戏内图鉴</h2>
       <p>
-        如需在真实客户端核对外观，可将开发期产物{' '}
+        运行 <code>python3 scripts/build.py</code> 生成图鉴（需 Node.js）。如需在真实客户端核对外观，可将开发期产物{' '}
         <code>dist/SoaringUIGallery-{SUI_VERSION}.zip</code>{' '}
         解压至{' '}
         <code>Interface/AddOns</code>（请勿随业务插件分发）。游戏内输入 <code>/sui</code> 或{' '}

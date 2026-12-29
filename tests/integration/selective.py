@@ -70,6 +70,19 @@ with TemporaryDirectory() as folder:
     run_cli('--config', config, '--output', target)
     assert runtime(target)[1] == lock
 
+    for recipe in sorted((ROOT/'examples/patterns').glob('*.json')):
+        build_cfg(json.loads(recipe.read_text(encoding='utf-8')))
+        lua.write_bytes(runtime(target)[0]['SoaringUI.lua'])
+        subprocess.run([lua_bin, 'tests/lua/patterns.lua', lua, recipe.stem], cwd=ROOT, check=True)
+    hosts = []
+    for profile in ['RallyCall', 'LootBook']:
+        build_cfg(json.loads((ROOT/'examples/configs'/f'{profile}.json').read_text(encoding='utf-8')))
+        path = work/f'{profile}.lua'
+        path.write_bytes(runtime(target)[0]['SoaringUI.lua'])
+        hosts.append(path)
+    subprocess.run([lua_bin, 'tests/lua/coexist.lua', *hosts, VERSION, VERSION, 'LootBook'],
+                   cwd=ROOT, check=True)
+
     saved = target.read_bytes()
 
     # Schema errors, malformed JSON (with and without BOM), invalid UTF-8 and CLI misuse never overwrite target.
