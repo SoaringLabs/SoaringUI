@@ -12,9 +12,9 @@ const recipes = [
     Demo: LayersDemo,
     hint: '点「恢复默认」，按一次 Esc 取消确认，再按一次收起设置。也可以点「确定」观察开关的变化。',
     api: [
-      ['OverlayStack', '把同一窗口的浮层交给一个栈。退场期间仍由顶层接收 Esc，父窗口隐藏时清空。'],
-      ['Drawer', '设置控件放在 drawer.body。默认滑动整个宽度，distance=18 可短滑淡入，distance=0 只淡入淡出。'],
-      ['自定义过渡', 'UI.transition(frame, from, to, seconds, paint, complete) 独占此帧的 OnUpdate。反向时从当前进度开始，自动遵循 UI.isReducedMotion()。'],
+      ['OverlayStack', 'UI.createOverlayStack', '把同一窗口的浮层交给一个栈。退场期间仍由顶层接收 Esc，父窗口隐藏时清空。'],
+      ['Drawer', 'UI.createDrawer', '设置控件放在 drawer.body。默认滑动整个宽度，distance=18 可短滑淡入，distance=0 只淡入淡出。'],
+      ['transition', 'UI.transition', 'UI.transition(frame, from, to, seconds, paint, complete) 独占此帧的 OnUpdate。反向时传入当前进度，动画会自动遵循 UI.isReducedMotion()。'],
     ],
   },
   {
@@ -24,8 +24,8 @@ const recipes = [
     Demo: RowsDemo,
     hint: '选中一件装备，拖动右侧滑块或滚动滚轮。选中项滚出视口后，底部仍保留它的名称。',
     api: [
-      ['Scrollbar', '用 visible 和 total 指定行数。onChange 从 0 开始，SetRange 会在数据缩短时修正偏移。'],
-      ['RowPool', '调用 Update(items, offset + 1) 绑定可见行。按下时记录 Token，点击时通过 Get 核对记录。'],
+      ['Scrollbar', 'UI.createScrollbar', '用 visible 和 total 指定行数。onChange 从 0 开始，SetRange 会在数据缩短时修正偏移。'],
+      ['RowPool', 'UI.createRowPool', '调用 Update(items, offset + 1) 绑定可见行。按下时记录 Token，点击时通过 Get 核对记录。'],
     ],
   },
 ]
@@ -47,9 +47,9 @@ export default function Patterns() {
             <div className="doc-pattern-notes">
               <h2>{title}</h2>
               <p>{hint}</p>
-              {api.map(([name, text]) => (
+              {api.map(([name, method, text]) => (
                 <div className="doc-pattern-api" key={name} id={name}>
-                  <code>UI.create{name}</code>
+                  <code>{method}</code>
                   <span>{text}</span>
                 </div>
               ))}

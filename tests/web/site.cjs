@@ -152,6 +152,9 @@ assert(configMatch, '/start missing MyAddon/SoaringUI.json example')
 const configJson = JSON.parse(configMatch[1].replaceAll('&quot;', '"'))
 assert.deepEqual(configJson, { version, components: ['Window', 'Header', 'Input'] })
 assert(start.includes('dist/SoaringUIGallery-' + version + '.zip'), '/start missing Gallery ZIP version')
+const releases = 'https://github.com/SoaringLabs/SoaringUI/releases'
+assert(start.includes(`href="${releases}/download/v${version}/SoaringUI-Source-${version}.zip"`), '/start missing source download')
+assert(start.includes(`href="${releases}/tag/v${version}"`), '/start missing release notes')
 for (const cmd of [
   'python3 scripts/build.py --runtime-only',
   'python3 scripts/embed.py examples/SoaringStarter',
@@ -166,8 +169,9 @@ for (const cmd of ['init ../MyAddon --starter', 'build ../MyAddon --pin', 'check
 assert(home.includes('rel="icon"') && home.includes('/icon.svg'))
 const patterns = verify('/patterns', '<h1>交互范例')
 const catalogPage = verify('/components/button', '/sui Button')
-for (const name of ['OverlayStack', 'Drawer', 'Scrollbar', 'RowPool']) {
-  assert(patterns.includes('UI.create' + name), name)
+for (const name of ['OverlayStack', 'Drawer', 'transition', 'Scrollbar', 'RowPool']) {
+  const method = name === 'transition' ? 'UI.transition' : 'UI.create' + name
+  assert(patterns.includes('<code>' + method + '</code>'), 'missing API heading for ' + method)
   assert(patterns.includes('id="' + name + '"'), name)
   assert(catalogPage.includes('href="/patterns#' + name + '"'), 'missing search result for ' + name)
 }

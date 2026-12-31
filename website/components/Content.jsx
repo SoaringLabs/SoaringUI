@@ -666,6 +666,7 @@ UI.createText(empty, {
 }
 
 const SUI_VERSION = process.env.NEXT_PUBLIC_SUI_VERSION || '1.1.0'
+const RELEASES = 'https://github.com/SoaringLabs/SoaringUI/releases'
 
 function StartPage() {
   return (
@@ -679,6 +680,10 @@ function StartPage() {
       </p>
 
       <h2>新建插件或升级现有插件</h2>
+      <p>
+        先<a className="doc-link" href={`${RELEASES}/download/v${SUI_VERSION}/SoaringUI-Source-${SUI_VERSION}.zip`}>下载 v{SUI_VERSION} 源码包</a>，解压后在 <code>SoaringUI</code> 目录运行下方命令。
+        运行库、游戏图鉴、示例插件和校验文件见<a className="doc-link" href={`${RELEASES}/tag/v${SUI_VERSION}`}>版本说明与下载</a>。
+      </p>
       <p>
         如果运行库与 TOC 放在同一目录，使用下面的命令。新插件用空目录生成示例，构建后可在游戏中输入
         <code>/myaddon</code>。已有插件保留自己的 TOC 和业务文件，直接从检查与升级预览开始。

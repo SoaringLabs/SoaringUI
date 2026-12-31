@@ -74,6 +74,7 @@ const searchGroups = [
     items: [
       ['OverlayStack', '浮层栈'],
       ['Drawer', '抽屉'],
+      ['transition', '自定义过渡'],
       ['Scrollbar', '滚动条'],
       ['RowPool', '行复用'],
     ],
@@ -103,7 +104,7 @@ export default function Shell({ children, current, Link, paths }) {
     setDrawerOpen(false)
   }, [current])
 
-  const query = filter.trim().toLowerCase()
+  const query = filter.trim().toLowerCase().replace(/^ui\.(?:create)?/, '')
   const filtered = searchGroups
     .map(({ title, items }) => ({
       title,
