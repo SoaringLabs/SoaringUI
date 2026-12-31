@@ -67,6 +67,10 @@ settings:Open()
 - `UI.createRowPool(parent, {count=n, create=fn, bind=fn, reset=fn, key=fn})` creates n frames once via `create(parent, slot)`. `Update(items, first)` calls `bind(row, item, index, slot)` for visible items. First, index and slot start at one. The optional `key(item, index)` supplies stable identity for in-place edits. `reset(row, oldItem, oldIndex)` releases stale presentation and owned tooltips. `Clear()` releases and hides rows.
 - Store `pool:Token(row)` on mouse-down and call `pool:Get(row, token)` on click to retrieve the current item and index. A recycled binding returns nil. ListView performs this check internally and accepts `key` and `onReset`. Keep record selection and filtering in the host.
 
+LootBook uses fixed slots for its dungeon and boss lists and the slot and tier menus. Use stable keys for rebuilt entries, cancel a pending press when a menu closes, and release all moving portraits before binding the first row. If a host keeps selection or hover state outside the item, refresh it in `bind` even when the key stays the same.
+
+RallyCall keeps a ring of 15 rows. In its 500-player simulation, 100 one-row shifts of a full viewport painted 100 entering rows. Replaying the same positions through RowPool 1.0.0 invoked `bind` 1,500 times. The comparison counts calls. Frame time depends on how expensive each row is to draw. Keep the ring for expensive incremental updates. An incremental mode would need an explicit way to repaint unchanged keys after a data or selection change.
+
 ## Website
 
 Use Node.js 22.13+ and npm in the `website/` directory. Install with `npm ci`, then run `npm run dev`. For a local production build, run `npm run build` and `npm start -- --hostname 127.0.0.1 --port 4173`. Pages include `/` (overview), `/components/button`, `/foundation`, `/showcase`, `/patterns` and `/start`.
@@ -108,7 +112,7 @@ python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
 Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-1.0.0.zip`. Full builds and Gallery keep their existing paths.
 
 - `icons` is optional. List external textures by key — `refresh`, `usersThree`, `gearSix`, `xRegular`, `plus`, `user`. Geometric icons such as `check`, `close` and `search` need no file. Header includes settings and logo textures. Logo and MinimapButton include the default logo.
-- [The module registry](scripts/components.py) lists all components. Names starting with an underscore are private. [The RallyCall example](examples/configs/RallyCall.json) includes Dialog and the controls used by the legacy recipes. It leaves host artwork and legacy wrappers to the addon.
+- [The module registry](scripts/components.py) lists all components. Names starting with an underscore are private. The [RallyCall](examples/configs/RallyCall.json) and [LootBook](examples/configs/LootBook.json) examples track the hosts’ direct component and icon selections, including OverlayStack in RallyCall and Scrollbar and RowPool in LootBook. Hosts supply their own artwork.
 - Run `python3 tests/integration/selective.py` after a full runtime build to check every constructor and the custom ZIP workflow with Lua 5.1.
 
 ## Manual embedding
@@ -176,7 +180,9 @@ npm test
 npm run test:addon
 ```
 
-From the repository root, `python3 scripts/verify.py` runs the addon suite with Lua 5.1. Set `LUA` to an explicit executable if needed. Add `--hosts` to run both real sibling suites in disposable copies, including the RallyCall package tests and LootBook community data. For custom paths use `python3 scripts/integration.py --help`. The host tests require a Python environment with `lupa.lua51` (normally LootBook's virtual environment). The runner updates only the pinned version literal in the scratch test sources, verifies candidate bytes in the resulting ZIPs and runs mixed-version tests when previous runtimes are available. It never edits the original checkouts or installs addons.
+Run `python3 scripts/verify.py` from the repository root with Lua 5.1. Set `LUA` to select an executable. Run `python3 scripts/verify.py --hosts` for the same suite plus both sibling addons. It checks the examples and existing locks before upgrading scratch copies, rebuilds without repinning, runs the hosts’ own tests and the RallyCall performance suite, checks the release and development packages, and loads both packaged runtimes in either order. Mixed-version coverage runs when a previous runtime is available. Only the version literal in each scratch test is adjusted.
+
+LootBook needs its existing offline inputs `output/Data.lua`, `output/evidence.csv` and `data/t1-sets.lua`, plus a Python environment with `lupa.lua51` (default `.venv/bin/python` in the data root). On POSIX the host run can also use that VM if no Lua executable is installed. For a separate worktree use `python3 scripts/verify.py --hosts --lootbook ../LootBook-worktree --lootbook-inputs ../LootBook`. See `--help` for path overrides. No host checkout, data file or installed addon is modified. Keep the reference selection in sync when adding or dropping components in either addon.
 
 The build emits runtime, Gallery and source ZIPs under `dist/`, plus `SoaringUI-1.0.0-SHA256SUMS.txt`. Tests rebuild the ZIPs from the source archive in an empty directory. Edit the ordered fragments in `src/lua/` and rebuild. Do not load them individually. After a reviewed runtime change, refresh the starter lock with `python3 scripts/embed.py examples/SoaringStarter --pin` and rebuild the source package.
 

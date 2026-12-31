@@ -67,6 +67,10 @@ settings:Open()
 - `UI.createRowPool(parent, {count=n, create=fn, bind=fn, reset=fn, key=fn})` 通过 `create(parent, slot)` 一次创建 n 行。`Update(items, first)` 调用 `bind(row, item, index, slot)`。首行、记录索引和行槽都从 1 开始。可选的 `key(item, index)` 提供稳定的记录标识，适用于原地更新的数据。`reset(row, oldItem, oldIndex)` 负责清理旧悬停和提示。`Clear()` 回收并隐藏所有行。
 - 按下时保存 `pool:Token(row)`，点击时调用 `pool:Get(row, token)` 获取当前记录和索引。中途换过记录会返回 nil。ListView 已内置这项检查，并接受 `key` 和 `onReset`。业务层仍负责筛选和选择记录。
 
+路书的副本目录、首领列表、部位菜单和套装菜单使用固定行。异步刷新时用稳定的记录标识，关闭菜单时取消未松开的按键，重排头像时先释放所有要移动的头像再绑定第一行。同一条记录也可能改变选中或悬停状态，`bind` 仍需刷新这些样式。
+
+集结号保留 15 行循环复用。在 500 名玩家的模拟中，连续 100 次把满屏列表移动一行，集结号只绘制了 100 个新进入的行。将相同位置交给 RowPool 1.0.0，会调用 1,500 次 `bind`。统计的是调用次数，无法据此推算帧率。单行绘制成本高且只需增量刷新的列表适合保留循环复用。未来若增加增量模式，还需允许宿主在标识不变时主动刷新内容和选中状态。
+
 ## Next.js 网站
 
 安装 Node.js 22.13 或更高版本和 npm。进入 `website/` 目录，执行 `npm ci` 后，使用 `npm run dev` 开发。需要验证生产环境时依次执行以下命令。
@@ -132,7 +136,7 @@ python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
 首次确认后提交配置和 `SoaringUI.lock`。日常重复执行两条命令，去掉 `--pin`，保留 `--library`。升级或调整组件后，先检查产物差异，再重新锁定。省略 `--output` 时，按需包写入 `dist/custom/SoaringUI-1.0.0.zip`。全量库和 Gallery 的输出路径保持不变。
 
 - `icons` 可省略。只需声明实际使用的纹理名，可选 `refresh`、`usersThree`、`gearSix`、`xRegular`、`plus`、`user`。几何图标如 `check`、`close`、`search` 无需声明。Header 自动携带设置图标和默认 Logo，Logo 与 MinimapButton 也会带入默认 Logo。
-- [模块表](scripts/components.py)列出了可选组件，下划线开头的是内部模块。[RallyCall 参考配置](examples/configs/RallyCall.json)和 [LootBook 参考配置](examples/configs/LootBook.json)分别描述两个插件的按需选择。宿主自己的 Logo 仍由插件提供。
+- [模块表](scripts/components.py)列出了可选组件，下划线开头的是内部模块。[RallyCall 参考配置](examples/configs/RallyCall.json)和 [LootBook 参考配置](examples/configs/LootBook.json)跟踪两个插件直接选用的组件和图标，集结号使用 OverlayStack，路书使用 Scrollbar 和 RowPool。宿主自己的 Logo 仍由插件提供。
 - 完成全量运行库构建后，使用 Lua 5.1 运行 `python3 tests/integration/selective.py`，逐个检查组件以及按需打包流程。
 
 ## 手动接入
@@ -229,7 +233,8 @@ local filter = UI.createCheckbox(UIParent, {
 - src/tokens/theme.json 维护颜色、透明度、字号、间距、尺寸、按钮状态及以秒为单位的动效。scripts/build.py 生成 Lua 单文件、组件库及图鉴 ZIP 与源码 ZIP；scripts/preview.py 生成六控件开发抽样页 dist/Sampler.html。src/lua 下各文件在同一局部作用域按顺序拼接。运行时没有 JSON 解析或网络依赖。
 - 组件语义、选项和网页代码生成在 website/lib/catalog.js，参数文档在 website/lib/docs.js，预览控件在 website/components/Widgets.jsx，标尺调参与代码联动在 website/components/Playground.jsx，游戏样式与文档样式分别隔离在 website/styles/global.css 和 website/styles/doc.css。website/app 负责 Next.js 路由与元数据。插件案例只使用示例数据。
 - 在仓库根目录运行 `python3 scripts/verify.py` 检查公开接口、组件行为、独立构建、嵌入、升级和源码包重建。使用 Lua 5.1，必要时设置 `LUA` 指向可执行文件。审阅运行库变更后，用 `python3 scripts/embed.py examples/SoaringStarter --pin` 更新示例锁，再构建一次。
-- 加 `--hosts` 会在临时目录运行同级 RallyCall 与 LootBook 的真实测试和打包流程。路书需要安装了 `lupa.lua51` 的 Python 环境，默认使用它的 `.venv`。自定义路径见 `python3 scripts/integration.py --help`。测试仅在副本中替换固定版本断言的版本号，保留行为断言，并逐一核对 ZIP 内的文件哈希。旧运行库可用时还会做混合版本测试。全程使用社区版数据，不改动两个原仓库。
+- 运行 `python3 scripts/verify.py --hosts` 可同时验证同级 RallyCall 和 LootBook。联测先检查参考配置和原始锁，再在临时副本中升级、按锁重建，运行宿主功能测试和 RallyCall 性能测试，核对正式包、开发包及 LootBook 数据，并按两种顺序加载包内运行库。有旧版运行库时也会验证混用。测试源码只替换副本中版本断言的版本号。宿主增减组件或图标时，请同时更新参考配置。
+- LootBook 需要本地的 `output/Data.lua`、`output/evidence.csv`、`data/t1-sets.lua` 和安装了 `lupa.lua51` 的 Python 环境，默认使用数据目录的 `.venv/bin/python`。在 POSIX 系统上缺少独立 Lua 时，联测可复用这个虚拟机。使用独立工作树时可运行 `python3 scripts/verify.py --hosts --lootbook ../LootBook-worktree --lootbook-inputs ../LootBook`，其他路径参数见 `--help`。联测不会修改原仓库、数据文件或已安装的插件。
 - `dist/` 包含运行库、图鉴、源码三份 ZIP 和 `SoaringUI-1.0.0-SHA256SUMS.txt`。从源码包解压后可独立重建。原 `scripts/vendor.py` 只保留两个宿主的只读校验入口，版本更新统一走 `scripts/soaringui.py upgrade`。
 - 新增通用组件时一起维护 Lua、网页示例和 Gallery，测试快速开关、空值、滚动复用、长文本、中文与英文、战斗和隐藏态。避免在 OnUpdate 中反复创建控件。版本号由 VERSION 统一维护。
 - skills/wow-addon-ui 提供 Codex 开发约定。自动化测试使用模拟客户端，不能说明游戏实测性能或渲染一致性。
