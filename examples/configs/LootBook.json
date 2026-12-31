@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "components": [
-    "Bar", "Button", "Header", "Icon", "Input", "Popover", "SelectTrigger",
+    "Bar", "Button", "Header", "Icon", "Input", "Popover", "RowPool", "Scrollbar", "SelectTrigger",
     "SlidingSegments", "Surface", "Text", "Tooltip", "Window"
   ],
   "icons": []
