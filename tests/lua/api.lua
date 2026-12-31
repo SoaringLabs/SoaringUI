@@ -27,7 +27,7 @@ end
 for name in ([[
     addAccentBar addBorder addCornerTicks addDivider addFill appear classHex classRGB
     colorize disappear fade getTooltip hex raiseOverlay resolveColor rgba setFill
-    setReducedMotion setTextColor transitionDialog
+    isReducedMotion setReducedMotion setTextColor transition transitionDialog
 ]]):gmatch("%S+") do assert(type(UI[name])=="function",name) end
 -- Freeze names and shapes. Theme values may be tuned without breaking hosts.
 local tokens={

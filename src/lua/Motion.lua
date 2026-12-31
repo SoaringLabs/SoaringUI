@@ -4,6 +4,7 @@
 local Motion = {}
 local reduced = false
 local cycles = {}
+local completing = {}
 
 local function duration(kind)
     if reduced then return 0 end
@@ -44,29 +45,54 @@ end
 
 function Motion.stop(frame)
     cycles[frame] = nil
+    completing[frame] = nil
     frame:SetScript("OnUpdate", nil)
 end
 
 -- Replacing a track drops the old completion. Always detach before the final
 -- paint, which can itself start a new animation via an OnHide/OnShow handler.
-function Motion.tween(frame, kind, from, to, paint, complete, snap, span)
+local function tween(frame, from, to, seconds, paint, complete, kind, exiting)
     cycles[frame] = nil
-    local seconds = duration(kind) * (span or math.abs(to - from))
-    local exiting = to < from and motionPresets[kind] and motionPresets[kind].exitEase
-    if exiting then seconds = seconds * DS.motion.exitFactor end
+    completing[frame] = nil
     local elapsed = 0
     local function finish()
         Motion.stop(frame)
+        if complete then completing[frame] = true end
         paint(to)
-        if complete then complete() end
+        if completing[frame] then
+            completing[frame] = nil
+            complete()
+        end
     end
-    if snap or seconds <= 0 or from == to then finish(); return end
+    if seconds <= 0 or from == to then finish(); return end
     frame:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + dt
         if reduced or elapsed >= seconds then finish(); return end
-        paint(from + (to - from) * ease(kind, elapsed / seconds, exiting))
+        local t = elapsed / seconds
+        local progress = kind and ease(kind,t,exiting) or (exiting and t*t or 1-(1-t)^2)
+        paint(from + (to - from) * progress)
     end)
     paint(from)
+end
+
+function Motion.tween(frame, kind, from, to, paint, complete, snap, span)
+    local seconds = snap and 0 or duration(kind) * (span or math.abs(to - from))
+    local exiting = to < from and motionPresets[kind] and motionPresets[kind].exitEase
+    if exiting then seconds = seconds * DS.motion.exitFactor end
+    tween(frame, from, to, seconds, paint, complete, kind, exiting)
+end
+
+function DS.isReducedMotion()
+    return reduced
+end
+
+-- The host reserves this frame's OnUpdate slot and chooses its full travel
+-- duration in each direction. Reverse from the most recently painted value.
+function DS.transition(frame, from, to, seconds, paint, complete)
+    assert(from>=0 and from<=1 and to>=0 and to<=1, "Transition progress must be in [0,1]")
+    assert(type(seconds)=="number" and seconds>=0 and seconds<math.huge, "Expected a finite nonnegative duration in seconds")
+    assert(type(paint)=="function" and (complete==nil or type(complete)=="function"), "Invalid transition callback")
+    tween(frame, from, to, duration(seconds)*math.abs(to-from), paint, complete, nil, to<from)
 end
 
 function Motion.cycle(frame, kind, phase, repeats, paint)

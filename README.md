@@ -58,7 +58,7 @@ settings:Open()
 
 - `stack:Top()` keeps returning a closing frame until it hides. `stack:Dismiss()` consumes one Escape, including repeats during an exit. It returns false for an empty stack, external edit focus or combat lockdown. Focus inside the top layer clears first. A layer with `closeOnEscape=false` protects layers below it. Set `keyboard=false` on the stack when your host already routes Escape.
 - `stack:Attach(frame, {onDismiss=fn, closeOnOutside=true, anchor=button})` binds a custom child once. The callback receives the frame and should close it. Omit the callback to use its `Close` method. Outside clicks ignore the top layer and its anchor. Call `stack:Raise(frame)` to bring an already visible custom layer back to the front. Built-in controls do this automatically when reversing an exit. `stack:Clear()` immediately hides all layers. Hiding the owner clears them too.
-- `UI.createDrawer(parent, opts)` supports `side="left"` or `"right"` (default), `w`, `h`, `padding`, `bg`, `border`, `closeOnOutside` (off by default) and `closeOnEscape`. Put content in `.body`. Use `Open(instant)`, `Close(instant)`, `SetOpen(open, instant)` and `IsOpen()`. Open and close return whether the target state changed. A drawer clips its face to the panel bounds and respects reduced motion.
+- `UI.createDrawer(parent, opts)` supports `side="left"` or `"right"` (default), `w`, `h`, `padding`, `bg`, `border`, `closeOnOutside` (off by default) and `closeOnEscape`. Put content in `.body`. Use `Open(instant)`, `Close(instant)`, `SetOpen(open, instant)` and `IsOpen()`. Open and close return whether the target state changed. By default the face travels its full width. Set `distance=18` to fade in while travelling 18 units, or `distance=0` for a fade alone. The distance must be between zero and the width. A drawer clips its face to the panel bounds and respects reduced motion.
 
 ### Rows
 
@@ -86,7 +86,7 @@ python3 scripts/build.py --runtime-only
 python3 scripts/embed.py examples/SoaringStarter
 ```
 
-Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-1.0.0.zip --output MyAddon.zip`.
+Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-1.1.0.zip --output MyAddon.zip`.
 
 The packager targets a clean, single-TOC addon directory. It includes TOC, Lua, XML, supported game media and licenses. It adds Libs/SoaringUI only inside the output ZIP. Each addon ships its own private copy. This reduces duplicated source maintenance, not installed size. Existing custom release pipelines can instead use manual embedding.
 
@@ -96,7 +96,7 @@ Save [this example](examples/configs/Minimal.json) as `SoaringUI.json` in the ad
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "components": ["Button", "Dialog"],
   "icons": ["refresh"]
 }
@@ -109,7 +109,7 @@ python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom
 python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
 ```
 
-Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-1.0.0.zip`. Full builds and Gallery keep their existing paths.
+Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-1.1.0.zip`. Full builds and Gallery keep their existing paths.
 
 - `icons` is optional. List external textures by key — `refresh`, `usersThree`, `gearSix`, `xRegular`, `plus`, `user`. Geometric icons such as `check`, `close` and `search` need no file. Header includes settings and logo textures. Logo and MinimapButton include the default logo.
 - [The module registry](scripts/components.py) lists all components. Names starting with an underscore are private. The [RallyCall](examples/configs/RallyCall.json) and [LootBook](examples/configs/LootBook.json) examples track the hosts’ direct component and icon selections, including OverlayStack in RallyCall and Scrollbar and RowPool in LootBook. Hosts supply their own artwork.
@@ -158,6 +158,22 @@ The site and Lua runtime share durations and easing curves from `src/tokens/them
 
 The addon uses src/lua/Motion.lua for eased transitions, looping indicators and timed dismissal. Durations in src/tokens/theme.json are seconds. Call `UI.setReducedMotion(true)` to skip visual movement without shortening the time a notification stays readable. Changes are scoped to this addon. Use `DS.fade` for arbitrary frames or textures so an existing OnUpdate handler remains untouched.
 
+### Custom panels in 1.1
+
+Use `UI.isReducedMotion()` to read this addon's preference. `UI.transition(frame, from, to, seconds, paint, complete)` applies it automatically. Reserve the frame's OnUpdate slot for this transition. Use a separate child frame if the panel already has an update loop.
+
+```lua
+local function showPanel(open)
+    local start = panel:IsShown() and panel:GetAlpha() or 0
+    if open then panel:Show() end
+    UI.transition(panel, start, open and 1 or 0, open and UI.motion.menu or UI.motion.panel,
+        function(value) panel:SetAlpha(value) end,
+        function() if not open then panel:Hide() end end)
+end
+```
+
+Pass progress in [0, 1] and the full duration for the chosen direction. Increasing values ease out and decreasing values ease in, both quadratically. A reversal starts at the last painted value supplied by the host. Remaining distance scales the duration. Replacing a transition, even from its final paint, discards its pending completion. At the end the handler detaches, paints the destination and calls the optional completion once. Zero seconds, equal endpoints or reduced motion finish immediately. Enabling reduced motion during a transition finishes it on the next update. A hidden frame pauses updates. Clear its OnUpdate and reset the host state on hide if a hidden panel should forget its progress.
+
 ### Interaction options
 
 - Sidebar selection moves the accent and fill together. Use `Select(i, true)` to snap silently.
@@ -184,7 +200,7 @@ Run `python3 scripts/verify.py` from the repository root with Lua 5.1. Set `LUA`
 
 LootBook needs its existing offline inputs `output/Data.lua`, `output/evidence.csv` and `data/t1-sets.lua`, plus a Python environment with `lupa.lua51` (default `.venv/bin/python` in the data root). On POSIX the host run can also use that VM if no Lua executable is installed. For a separate worktree use `python3 scripts/verify.py --hosts --lootbook ../LootBook-worktree --lootbook-inputs ../LootBook`. See `--help` for path overrides. No host checkout, data file or installed addon is modified. Keep the reference selection in sync when adding or dropping components in either addon.
 
-The build emits runtime, Gallery and source ZIPs under `dist/`, plus `SoaringUI-1.0.0-SHA256SUMS.txt`. Tests rebuild the ZIPs from the source archive in an empty directory. Edit the ordered fragments in `src/lua/` and rebuild. Do not load them individually. After a reviewed runtime change, refresh the starter lock with `python3 scripts/embed.py examples/SoaringStarter --pin` and rebuild the source package.
+The build emits runtime, Gallery and source ZIPs under `dist/`, plus `SoaringUI-1.1.0-SHA256SUMS.txt`. Tests rebuild the ZIPs from the source archive in an empty directory. Edit the ordered fragments in `src/lua/` and rebuild. Do not load them individually. After a reviewed runtime change, refresh the starter lock with `python3 scripts/embed.py examples/SoaringStarter --pin` and rebuild the source package.
 
 For in-game acceptance use the separate Gallery. Test both recipes with normal and reduced motion, varied UI scales, rapid Escape, reopening, combat changes and both addons enabled. Browser previews and mock frames cannot verify real client rendering, event order or protected input.
 

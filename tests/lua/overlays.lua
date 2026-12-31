@@ -165,3 +165,33 @@ for i=1,100 do
 end
 assert(#frames==n)
 print("PASS combat handoff, owner cleanup, custom and disabled dismissal, reduced motion, 100 reopens")
+
+UI.setReducedMotion(false)
+for _,side in ipairs({"left","right"}) do
+    local short=UI.createDrawer(host.body,{side=side,w=230,distance=18,stack=stack})
+    local travel=side=="left" and -18 or 18
+    assert(short:Open() and short.face.point[4]==travel and short.face:GetAlpha()==0)
+    tick(UI.motion.drawer/2)
+    local a=short.face:GetAlpha()
+    assert(a>0 and a<1 and math.abs(short.face.point[4]-travel*(1-a))<.00001)
+    escape()
+    assert(short.face:GetAlpha()==a)
+    tick(.01)
+    assert(short.face:GetAlpha()<a)
+    short:Open()
+    tick(1)
+    assert(short.face:GetAlpha()==1 and short.face.point[4]==0)
+    short:Close(true)
+    assert(not short:IsShown() and not short.OnUpdate and not stack:Top())
+end
+local stationary=UI.createDrawer(host.body,{distance=0})
+stationary:Open()
+assert(stationary.face.point[4]==0 and stationary.face:GetAlpha()==0)
+UI.setReducedMotion(true)
+tick(.01)
+assert(stationary.face:GetAlpha()==1 and not stationary.OnUpdate)
+stationary:Close()
+assert(not stationary:IsShown())
+assert(not pcall(UI.createDrawer,host.body,{w=230,distance=-1}))
+assert(not pcall(UI.createDrawer,host.body,{w=230,distance=231}))
+print("PASS short drawer travel, reversal, fade only, reduced motion and bounds")

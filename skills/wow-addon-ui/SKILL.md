@@ -12,6 +12,7 @@ Find the checkout beside the host project or under `~/Desktop/Personal/SoaringUI
 - Use `ns.SoaringUI`. RallyCall and LootBook also expose `ns.DS`. Use a dot for constructors and a colon for methods. Coordinates start at the top left with positive y pointing down.
 - Keep translations, fetching, filtering, record selection, combat-sensitive actions, branding and persistence in the host. Account for long labels and native tooltip ownership. Prefer semantic tokens and composition.
 - In 1.x use one optional `OverlayStack` per owner. A host with its own Escape path can pass `keyboard=false` and call `Dismiss()`. Do not bind a second keyboard handler. Check rapid dismissal, focus, outside clicks, combat transitions and reopening. See `examples/patterns/Layers.lua`.
+- From 1.1, use Drawer `distance` for a short slide. For anchored panels or menus that extend past a clipped drawer, keep host geometry and use `UI.transition(frame, from, to, seconds, paint, complete)` on a dedicated OnUpdate slot. Pass current progress on reversal. The helper honors `UI.isReducedMotion()`.
 - Use `ScrollArea` for a native pixel viewport or `Scrollbar` for custom offsets. `RowPool:Update(items, first)` starts at one. Use stable record keys, reset stale hover and tooltips, and check a press token before acting on a recycled row. Retain an existing optimized host pool when appropriate. See `examples/patterns/Rows.lua`.
 
 ## Build and verify

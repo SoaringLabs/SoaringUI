@@ -2,7 +2,7 @@
 
 SoaringUI 是内嵌在魔兽世界插件中的 Lua UI 组件库，面向无限服 16001。[官网](https://wow-ui.soaring-labs.com/)仅用于查阅文档、预览控件和复制 Lua 示例，不提供 Web 组件包。
 
-当前为 1.0.0，继承集结号的暖炭黑、古铜金、细边框和短动效。运行时代码使用 Lua 5.1，每个插件独立持有组件实例、动画和 Tooltip。
+本分支为 1.1.0，继承集结号的暖炭黑、古铜金、细边框和短动效。运行时代码使用 Lua 5.1，每个插件独立持有组件实例、动画和 Tooltip。
 
 ## 1.0 的兼容范围
 
@@ -56,7 +56,7 @@ settings:Open()
 
 - `stack:Top()` 返回最上层，直到退场完成。`stack:Dismiss()` 处理一次 Esc 并返回是否已接管。顶层输入框先失焦。退场中再次按键或顶层设置了 `closeOnEscape=false` 时，底层保持不动。栈为空、焦点在窗口之外或处于战斗锁定时返回 false。宿主已有 Esc 处理逻辑时传 `{keyboard=false}`，由宿主调用 `Dismiss()`。
 - 自定义子浮层可调用一次 `stack:Attach(frame, {onDismiss=fn, closeOnOutside=true, anchor=button})`。回调接收浮层，负责将其关闭，省略时使用 `frame:Close()`。点击浮层和锚点之外才触发外部关闭。需要把仍可见的自定义浮层重新置顶时调用 `stack:Raise(frame)`，内置控件在退场中重开时会自动处理。`stack:Clear()` 立即隐藏全部浮层，父窗口隐藏也会清理。
-- `UI.createDrawer(parent, opts)` 默认从右侧滑入，`side="left"` 改为左侧。支持 `w`、`h`、`padding`、`bg`、`border`、`closeOnOutside`（默认关）和 `closeOnEscape`。把内容放入 `.body`。使用 `Open(instant)`、`Close(instant)`、`SetOpen(open, instant)` 和 `IsOpen()`。开关方法返回目标状态是否改变。支持中途反向和减少动态效果。
+- `UI.createDrawer(parent, opts)` 默认从右侧滑入，`side="left"` 改为左侧。支持 `w`、`h`、`padding`、`bg`、`border`、`closeOnOutside`（默认关）和 `closeOnEscape`。默认滑动整个抽屉宽度。`distance=18` 可在短滑时同步淡入淡出，`distance=0` 只淡入淡出。距离取值为零到抽屉宽度。把内容放入 `.body`。使用 `Open(instant)`、`Close(instant)`、`SetOpen(open, instant)` 和 `IsOpen()`。开关方法返回目标状态是否改变。支持中途反向和减少动态效果。
 
 ### 逐行浏览与行复用
 
@@ -112,7 +112,7 @@ python3 scripts/embed.py ../MyAddon --pin
 python3 scripts/embed.py ../MyAddon
 ```
 
-将锁文件纳入插件版本管理。归档对应的运行库 ZIP 即可在其他目录独立使用打包脚本，例如 `python3 embed.py MyAddon --library SoaringUI-1.0.0.zip --output MyAddon.zip`。锁文件校验版本和文件内容，不自动下载依赖。打包只包含插件目录中的 TOC、Lua、XML、TGA、BLP、OGG、MP3、WAV、TTF、OTF 和许可证。使用单 TOC 的干净插件目录，复杂发布流程可在暂存目录解压运行库并自行配置媒体路径。
+将锁文件纳入插件版本管理。归档对应的运行库 ZIP 即可在其他目录独立使用打包脚本，例如 `python3 embed.py MyAddon --library SoaringUI-1.1.0.zip --output MyAddon.zip`。锁文件校验版本和文件内容，不自动下载依赖。打包只包含插件目录中的 TOC、Lua、XML、TGA、BLP、OGG、MP3、WAV、TTF、OTF 和许可证。使用单 TOC 的干净插件目录，复杂发布流程可在暂存目录解压运行库并自行配置媒体路径。
 
 ## 按需引入
 
@@ -120,7 +120,7 @@ python3 scripts/embed.py ../MyAddon
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "components": ["Button", "Dialog"],
   "icons": ["refresh"]
 }
@@ -133,7 +133,7 @@ python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom
 python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
 ```
 
-首次确认后提交配置和 `SoaringUI.lock`。日常重复执行两条命令，去掉 `--pin`，保留 `--library`。升级或调整组件后，先检查产物差异，再重新锁定。省略 `--output` 时，按需包写入 `dist/custom/SoaringUI-1.0.0.zip`。全量库和 Gallery 的输出路径保持不变。
+首次确认后提交配置和 `SoaringUI.lock`。日常重复执行两条命令，去掉 `--pin`，保留 `--library`。升级或调整组件后，先检查产物差异，再重新锁定。省略 `--output` 时，按需包写入 `dist/custom/SoaringUI-1.1.0.zip`。全量库和 Gallery 的输出路径保持不变。
 
 - `icons` 可省略。只需声明实际使用的纹理名，可选 `refresh`、`usersThree`、`gearSix`、`xRegular`、`plus`、`user`。几何图标如 `check`、`close`、`search` 无需声明。Header 自动携带设置图标和默认 Logo，Logo 与 MinimapButton 也会带入默认 Logo。
 - [模块表](scripts/components.py)列出了可选组件，下划线开头的是内部模块。[RallyCall 参考配置](examples/configs/RallyCall.json)和 [LootBook 参考配置](examples/configs/LootBook.json)跟踪两个插件直接选用的组件和图标，集结号使用 OverlayStack，路书使用 Scrollbar 和 RowPool。宿主自己的 Logo 仍由插件提供。
@@ -218,6 +218,22 @@ local filter = UI.createCheckbox(UIParent, {
 
 宿主可调用 `UI.setReducedMotion(true)` 关闭过渡和持续旋转。消息仍会保留设定的阅读时间。此选项仅作用于当前插件实例。运行 `lua5.1 tests/lua/motion.lua` 验证中途反向、连发消息、隐藏回调、零动效和空闲清理。
 
+### 自定义面板过渡（1.1）
+
+`UI.isReducedMotion()` 读取当前插件的动效偏好。`UI.transition(frame, from, to, seconds, paint, complete)` 自动遵循这个偏好。需要独占指定帧的 OnUpdate，若面板已有更新逻辑，可单独创建一个子帧驱动过渡。
+
+```lua
+local function showPanel(open)
+    local start = panel:IsShown() and panel:GetAlpha() or 0
+    if open then panel:Show() end
+    UI.transition(panel, start, open and 1 or 0, open and UI.motion.menu or UI.motion.panel,
+        function(value) panel:SetAlpha(value) end,
+        function() if not open then panel:Hide() end end)
+end
+```
+
+起止进度取值为 0 到 1，时长按当前方向的全程秒数传入。进度增加时按二次曲线减速，降低时加速。反向时传入上次绘制的进度，组件库按剩余距离缩短时长，并取消上一次未完成的回调。若在最后一次绘制中启动新过渡，旧回调也会取消。抵达终点时先移除更新函数，再绘制终值，最后调用一次可选的完成回调。时长为零、起止相同或已开启减少动态效果时同步完成。中途开启减少动态效果时，下一帧完成过渡。帧隐藏后更新会暂停，若希望下次从头开始，宿主应在隐藏时清除 OnUpdate 并复位状态。
+
 ### 交互动效
 
 - `createSidebar` 的竖线和底色共用滑块。`Select(i, true)` 静默定位。
@@ -235,7 +251,7 @@ local filter = UI.createCheckbox(UIParent, {
 - 在仓库根目录运行 `python3 scripts/verify.py` 检查公开接口、组件行为、独立构建、嵌入、升级和源码包重建。使用 Lua 5.1，必要时设置 `LUA` 指向可执行文件。审阅运行库变更后，用 `python3 scripts/embed.py examples/SoaringStarter --pin` 更新示例锁，再构建一次。
 - 运行 `python3 scripts/verify.py --hosts` 可同时验证同级 RallyCall 和 LootBook。联测先检查参考配置和原始锁，再在临时副本中升级、按锁重建，运行宿主功能测试和 RallyCall 性能测试，核对正式包、开发包及 LootBook 数据，并按两种顺序加载包内运行库。有旧版运行库时也会验证混用。测试源码只替换副本中版本断言的版本号。宿主增减组件或图标时，请同时更新参考配置。
 - LootBook 需要本地的 `output/Data.lua`、`output/evidence.csv`、`data/t1-sets.lua` 和安装了 `lupa.lua51` 的 Python 环境，默认使用数据目录的 `.venv/bin/python`。在 POSIX 系统上缺少独立 Lua 时，联测可复用这个虚拟机。使用独立工作树时可运行 `python3 scripts/verify.py --hosts --lootbook ../LootBook-worktree --lootbook-inputs ../LootBook`，其他路径参数见 `--help`。联测不会修改原仓库、数据文件或已安装的插件。
-- `dist/` 包含运行库、图鉴、源码三份 ZIP 和 `SoaringUI-1.0.0-SHA256SUMS.txt`。从源码包解压后可独立重建。原 `scripts/vendor.py` 只保留两个宿主的只读校验入口，版本更新统一走 `scripts/soaringui.py upgrade`。
+- `dist/` 包含运行库、图鉴、源码三份 ZIP 和 `SoaringUI-1.1.0-SHA256SUMS.txt`。从源码包解压后可独立重建。原 `scripts/vendor.py` 只保留两个宿主的只读校验入口，版本更新统一走 `scripts/soaringui.py upgrade`。
 - 新增通用组件时一起维护 Lua、网页示例和 Gallery，测试快速开关、空值、滚动复用、长文本、中文与英文、战斗和隐藏态。避免在 OnUpdate 中反复创建控件。版本号由 VERSION 统一维护。
 - skills/wow-addon-ui 提供 Codex 开发约定。自动化测试使用模拟客户端，不能说明游戏实测性能或渲染一致性。
 
