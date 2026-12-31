@@ -1,5 +1,11 @@
 # SoaringUI changes
 
+## 1.1.0
+
+- Read the private runtime's motion preference with `UI.isReducedMotion()`. Use `UI.transition` on a dedicated frame to coordinate custom geometry and opacity, reverse in flight and skip motion consistently.
+- Set Drawer `distance` for a shorter slide with a fade, or zero for a fade alone. Existing drawers keep their full-width slide.
+- The LootBook selection now includes OverlayStack for its slot and tier menus. RallyCall settings and LootBook rewards retain their own layouts. Rebuild and pin a 1.1 runtime before calling the new helpers.
+
 ## 1.0.0
 
 This is the first stable Lua API for Forever 16001. Each addon still ships a private runtime. Existing 0.2 manifests can upgrade without changing their component lists.

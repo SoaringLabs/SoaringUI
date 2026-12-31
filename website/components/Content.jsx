@@ -665,7 +665,7 @@ UI.createText(empty, {
   )
 }
 
-const SUI_VERSION = process.env.NEXT_PUBLIC_SUI_VERSION || '1.0.0'
+const SUI_VERSION = process.env.NEXT_PUBLIC_SUI_VERSION || '1.1.0'
 
 function StartPage() {
   return (

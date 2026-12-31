@@ -4,6 +4,8 @@ function DS.createDrawer(parent, o)
     local left = o.side == "left"
     assert(not o.side or left or o.side == "right", "Drawer side must be left or right")
     local w, h = o.w or 260, o.h or parent:GetHeight()
+    local distance = o.distance or w
+    assert(distance>=0 and distance<=w, "Drawer distance must be between zero and its width")
     local anchor = left and "TOPLEFT" or "TOPRIGHT"
     local panel = DS.createSurface(parent, {w=w, h=h})
     panel:SetPoint(anchor, parent, anchor, o.x or 0, -(o.y or 0))
@@ -24,7 +26,8 @@ function DS.createDrawer(parent, o)
     local open, progress = false, 0
     local function paint(value)
         progress = value
-        face:SetPoint("TOPLEFT", panel, "TOPLEFT", (left and -w or w)*(1-value), 0)
+        face:SetPoint("TOPLEFT", panel, "TOPLEFT", (left and -distance or distance)*(1-value), 0)
+        if distance<w then face:SetAlpha(value) end
     end
     local function finish()
         if not open then panel:Hide() end

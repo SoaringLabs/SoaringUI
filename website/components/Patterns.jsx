@@ -13,7 +13,8 @@ const recipes = [
     hint: '点「恢复默认」，按一次 Esc 取消确认，再按一次收起设置。也可以点「确定」观察开关的变化。',
     api: [
       ['OverlayStack', '把同一窗口的浮层交给一个栈。退场期间仍由顶层接收 Esc，父窗口隐藏时清空。'],
-      ['Drawer', '设置控件放在 drawer.body。调用 Open() 与 Close()，反向切换时延续当前进度。'],
+      ['Drawer', '设置控件放在 drawer.body。默认滑动整个宽度，distance=18 可短滑淡入，distance=0 只淡入淡出。'],
+      ['自定义过渡', 'UI.transition(frame, from, to, seconds, paint, complete) 独占此帧的 OnUpdate。反向时从当前进度开始，自动遵循 UI.isReducedMotion()。'],
     ],
   },
   {
