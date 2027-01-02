@@ -50,11 +50,14 @@ function DS.createContextMenu(parent, opts)
 
     local items = {}
     menu.items = items
+    local colorMotion=opts.colorMotion
+    if colorMotion==nil then colorMotion="row" end
 
     function menu:AddItem(spec)
         local btn
         btn = DS.createButton(menu, {
-            colorMotion = opts.colorMotion,
+            colorMotion = colorMotion,
+            animate = opts.animate,
             x = 1,
             y = 0,
             w = minW - 2,
@@ -82,10 +85,16 @@ function DS.createContextMenu(parent, opts)
             })
             btn.meta:SetPoint("RIGHT", btn, "RIGHT", -(padX - 1), 0)
             local baseApply = btn.ApplyStyle
-            function btn:ApplyStyle()
-                baseApply(self)
-                DS.setTextColor(self.meta, (self._hovered and self._enabled and not self._suppressHover)
-                    and "textSecondary" or "textMuted")
+            -- Host-owned counters can be read or repainted during the event.
+            -- Include them in the row transition only on explicit opt-in.
+            local metaTint=opts.colorMotion and opts.animate~=false and
+                Motion.colors(colorMotion,function(ink) DS.setTextColor(btn.meta,ink) end)
+            function btn:ApplyStyle(instant)
+                baseApply(self,instant)
+                local ink=self._hovered and self._enabled and not self._suppressHover
+                    and "textSecondary" or "textMuted"
+                if metaTint then metaTint(instant,ink)
+                else DS.setTextColor(self.meta,ink) end
             end
             btn:ApplyStyle()
         end
@@ -105,11 +114,9 @@ function DS.createContextMenu(parent, opts)
     local function deactivate(self)
         watchMenu(self,opts,false)
         for _, item in ipairs(items) do
-            if item._hovered then
+            if item._hovered or item.meta then
                 item._hovered = false
-                item:ApplyStyle()
-            elseif item.meta then
-                DS.setTextColor(item.meta, "textMuted")
+                item:ApplyStyle(true)
             end
         end
         if self._onHide then self._onHide(self) end
@@ -120,7 +127,8 @@ function DS.createContextMenu(parent, opts)
         self.closing = true
         deactivate(self)
         for _, item in ipairs(items) do item:EnableMouse(false) end
-        DS.disappear(self, "menu", self.position)
+        if opts.animate==false then self:Hide()
+        else DS.disappear(self, "menu", self.position) end
     end
 
     menu:SetScript("OnHide", function(self)
@@ -186,7 +194,8 @@ function DS.createContextMenu(parent, opts)
         self.position = cursorPosition(self,parent,spec,edge)
         self:Show()
         watchMenu(self,opts,true)
-        DS.appear(self, "menu", self.position)
+        if opts.animate==false then self.position(0)
+        else DS.appear(self, "menu", self.position) end
     end
 
     attachMenu(menu,opts)

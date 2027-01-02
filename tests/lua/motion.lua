@@ -132,7 +132,7 @@ assert(not toast:IsShown())
 idle()
 print("PASS interruption, reentrant dismissal, switch, toast lifecycle, reduced motion and idle cleanup")
 
--- Tactile easing overshoots slightly. Alpha must stay in the WoW [0,1] range.
+-- The check stroke and its fill settle together. Clamp opacity to the WoW range.
 UI.setReducedMotion(false)
 local check=UI.createCheckbox(UIParent,{value=false})
 for _,value in ipairs({true,false}) do
@@ -141,7 +141,7 @@ for _,value in ipairs({true,false}) do
     near(check.mark:GetAlpha(),value and 1 or 0)
 end
 idle()
-print("PASS checkbox opacity remains valid across tactile easing")
+print("PASS checkbox opacity remains valid across both directions")
 
 local sidebar=UI.createSidebar(UIParent,{items={"A","B","C"}})
 local indicator=sidebar.indicator
@@ -150,18 +150,18 @@ local idleText=row.caption.textColor
 local clear=table.concat({UI.rgba("transparent")},",")
 row:OnEnter()
 tick(UI.motion.row/2)
-assert(row.bg.fill==clear and row.caption.textColor~=idleText)
+assert(row.bg.fill~=clear and row.caption.textColor~=idleText)
 tick(1)
-assert(row.bg.fill==clear and sidebar.selected==1 and indicator.point[3]==0)
+assert(row.bg.fill==table.concat({UI.rgba("ghostHover")},",") and sidebar.selected==1 and indicator.point[3]==0)
 row:OnLeave()
 tick(1)
 assert(row.bg.fill==clear and row.caption.textColor==idleText)
 idle()
 sidebar:Select(3)
 tick(UI.motion.segment/2)
-near(-indicator.point[3]/60,.875)
+near(-indicator.point[3]/60,.75)
 sidebar:Select(1)
-near(-indicator.point[3]/60,.875)
+near(-indicator.point[3]/60,.75)
 tick(UI.motion.segment)
 near(indicator.point[3],0)
 sidebar:Select(2,true)
@@ -239,10 +239,12 @@ print("PASS sliding selection, pausable toast, slider fill, dropdown check and r
 
 local button=UI.createButton(UIParent,{label="Go",pressFeedback=true})
 button:OnMouseDown()
-tick(UI.motion.press)
-near(button.face.point[5],-1)
 button:OnMouseUp()
-tick(UI.motion.press)
+tick(UI.motion.pressDown)
+near(button.face.point[5],-1)
+tick(UI.motion.press/2)
+assert(button.face.point[5]>-1 and button.face.point[5]<0)
+tick(UI.motion.press/2)
 near(button.face.point[5],0)
 toast:Notify("Pause")
 toast.card:OnEnter()
@@ -256,7 +258,85 @@ toast:Hide()
 idle()
 print("PASS press displacement and idle hover pause")
 
--- The gallery overview uses default options. Test a click shorter than one frame.
+-- The Gallery's primary button blends opaque brown into translucent gold.
+-- Check the visible result, since raw RGBA can be monotone even during a flash.
+do
+    local b=UI.createButton(UIParent,{variant="primary",pressFeedback=true,label="创建队伍"})
+    local function over(tex,under)
+        local r,g,blue,a=tex.fill:match("([^,]+),([^,]+),([^,]+),([^,]+)")
+        a=tonumber(a)*tex:GetAlpha()
+        return {r*a+under[1]*(1-a),g*a+under[2]*(1-a),blue*a+under[3]*(1-a)}
+    end
+    local function sample()
+        local bg=over(b.bg,UI.color.bgFrame)
+        local edge=over(b.border.top,bg)
+        return {bg[1],bg[2],bg[3],edge[1],edge[2],edge[3]}
+    end
+    local normal=sample()
+    b:OnEnter()
+    tick(1)
+    local hover=sample()
+    assert(hover[4]>normal[4])
+    local function transition(event,target,dt,count)
+        local prev=sample()
+        event(b)
+        for i=1,count do
+            tick(dt)
+            local nextColor=sample()
+            for j,v in ipairs(nextColor) do
+                local lo,hi=math.min(prev[j],target[j]),math.max(prev[j],target[j])
+                assert(v>=lo-1e-6 and v<=hi+1e-6,"primary hover overshoot on channel "..j)
+            end
+            prev=nextColor
+        end
+    end
+    for _,fps in ipairs({30,60,120,144}) do
+        local n=math.ceil(UI.motion.control*fps)+1
+        transition(b.OnLeave,normal,1/fps,n)
+        for j,v in ipairs(sample()) do near(v,normal[j]) end
+        transition(b.OnEnter,hover,1/fps,1)
+        transition(b.OnLeave,normal,1/fps,1)
+        transition(b.OnEnter,hover,1/fps,n)
+        for j,v in ipairs(sample()) do near(v,hover[j]) end
+        idle()
+    end
+    print("PASS primary button composite colors on hover, leave and reversal")
+end
+
+-- Leave visible headroom after two frames, including the refresh icon button.
+-- The same palette must reverse from the current frame without a jump.
+for _,opts in ipairs({
+    {variant="primary"}, {variant="secondary"}, {variant="ghost"},
+    {variant="danger"}, {iconOnly=true,icon="refresh",pulseOnClick=true},
+}) do
+    opts.pressFeedback=true
+    local b=UI.createButton(UIParent,opts)
+    local function red()
+        local r,a=b.bg.fill:match("^([^,]+),[^,]+,[^,]+,([^,]+)$")
+        return r*a+UI.color.bgFrame[1]*(1-a)
+    end
+    local normal=red()
+    b:OnEnter()
+    tick(1)
+    local hover=red()
+    assert(hover>normal+0.03)
+    b:OnLeave()
+    near(red(),hover)
+    tick(2/60)
+    local part=(hover-red())/(hover-normal)
+    assert(part>0.2 and part<0.55)
+    local mid=red()
+    b:OnEnter()
+    near(red(),mid)
+    tick(2/60)
+    assert(red()>mid and red()<hover)
+    b:Hide()
+    near(red(),normal)
+    idle()
+end
+print("PASS button hover timing, reversal, icon and hide reset")
+
+-- Default buttons use the same press timing as the Gallery.
 for _,variant in ipairs({"primary","secondary","ghost","danger"}) do
     local b=UI.createButton(UIParent,{x=10,y=20,w=112,h=28,label="Go",variant=variant,icon="refresh"})
     assert(b.face~=b and b.bg.allPoints==b.face)
@@ -272,7 +352,7 @@ for _,variant in ipairs({"primary","secondary","ghost","danger"}) do
     tick(UI.motion.press)
     near(b.face.point[5],0)
     b:OnMouseDown()
-    tick(UI.motion.press/2)
+    tick(UI.motion.pressDown/2)
     b:Hide()
     near(b.face.point[5],0)
     idle()

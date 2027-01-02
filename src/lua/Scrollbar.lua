@@ -7,19 +7,25 @@ function DS.createScrollbar(parent, o)
     local thumb = DS.createSurface(bar, {w=w, h=h, bg="scrollThumb"})
     bar.thumb = thumb
     local visible, total, value, limit = 0, 0, 0, 0
-    local travel, offset, grab, hovered = 0, 0, nil, false
+    local travel, offset, grab, hovered = 0, nil, nil, false
 
-    local function tint()
-        thumb:SetSurface((hovered or grab) and "scrollThumbHover" or "scrollThumb")
+    -- Standalone host scrollbars expose their grip state synchronously.
+    -- Composite scroll areas opt into tinting without delaying native dragging.
+    local color=o.animate and Motion.colors("control",function(bg) thumb:SetSurface(bg) end)
+    local function tint(snap)
+        local bg=(hovered or grab) and "scrollThumbHover" or "scrollThumb"
+        if color then color(snap,bg) else thumb:SetSurface(bg) end
     end
-    local function stop()
+    if color then tint(true) end
+    local function stop(snap)
         grab = nil
         bar:SetScript("OnUpdate", nil)
-        tint()
+        tint(snap)
     end
     local function position()
-        offset = limit > 0 and math.floor(value / limit * travel + 0.5) or 0
-        thumb:ClearAllPoints()
+        local nextOffset = limit > 0 and math.floor(value / limit * travel + 0.5) or 0
+        if offset==nextOffset then return end
+        offset=nextOffset
         thumb:SetPoint("TOP", 0, -offset)
     end
     function bar:GetValue() return value end
@@ -84,7 +90,7 @@ function DS.createScrollbar(parent, o)
     bar:SetScript("OnMouseUp", function(_, button) if button == "LeftButton" then stop() end end)
     bar:SetScript("OnEnter", function() hovered=true; tint() end)
     bar:SetScript("OnLeave", function() hovered=false; tint() end)
-    bar:SetScript("OnHide", function() hovered=false; stop() end)
+    bar:SetScript("OnHide", function() hovered=false; stop(true) end)
     bar:SetScript("OnSizeChanged", function() stop(); layout() end)
     bar:SetRange(o.visible or 0, o.total or 0, o.value or 0)
     return bar

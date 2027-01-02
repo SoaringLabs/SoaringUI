@@ -20,17 +20,22 @@ function DS.createSidebar(parent,o)
     end)
     function group:Select(i,silent)
         assert(self.buttons[i],"Invalid sidebar index")
-        local changed=self.selected~=i
+        local previous=self.selected
         self.selected=i
-        for n,b in ipairs(self.buttons) do b:SetState(n==i and "active" or "default",silent or o.animate==false) end
-        if changed or silent then
+        if silent then
+            for n,b in ipairs(self.buttons) do b:SetState(n==i and "active" or "default",true) end
+        elseif previous~=i then
+            if previous then self.buttons[previous]:SetState("default") end
+            self.buttons[i]:SetState("active")
+        end
+        if previous~=i or silent then
             Motion.tween(thumb,"segment",y,(i-1)*rh,place,nil,silent or o.animate==false,1)
         end
         if not silent and changedHandler then changedHandler(i,o.items[i]) end
     end
     for i,label in ipairs(o.items) do
         local b=DS.createButton(group,{x=0,y=(i-1)*rh,w=group:GetWidth(),h=rh,align="LEFT",
-            padLeft=12,label=label,variant="menuItem",movingSelection=true,colorMotion="row",onClick=function() group:Select(i) end})
+            padLeft=12,label=label,variant="menuItem",movingSelection=true,animate=o.animate,colorMotion="row",onClick=function() group:Select(i) end})
         b:SetFrameLevel(thumb:GetFrameLevel()+1)
         group.buttons[i]=b
     end

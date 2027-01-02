@@ -36,6 +36,7 @@ function DS.createPopover(parent, opts)
     end
     function pop:IsOpen() return goal == 1 end
     function pop:SetOpen(open, instant)
+        instant=instant or opts.animate==false
         if open == self:IsOpen() then
             if instant and self:IsShown() then Motion.stop(self); render(goal); finish() end
             return

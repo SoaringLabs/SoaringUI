@@ -10,7 +10,7 @@ The Next.js App Router site renders the interactive overview, guides, and indivi
 
 ## What is stable in v1
 
-The [release notes](CHANGELOG.md) cover the changes from 0.2. The 1.x compatibility contract includes documented constructors, options and instance methods, the host namespace, semantic token names, callback conventions, manifest selection and lock verification. New optional features can land in minor releases. Removing a public entry point or changing its contract requires a major version. Internal modules, underscore fields, generated Lua ordering, exact colors and private frame trees may change. [The API test](tests/lua/api.lua) checks the minimum export set.
+See the [release notes](CHANGELOG.md) for changes in 1.2.0 and earlier releases. The 1.x compatibility contract includes documented constructors, options and instance methods, the host namespace, semantic token names, callback conventions, manifest selection and lock verification. New optional features can land in minor releases. Removing a public entry point or changing its contract requires a major version. Internal modules, underscore fields, generated Lua ordering, exact colors and private frame trees may change. [The API test](tests/lua/api.lua) checks the minimum export set.
 
 Use `ns.SoaringUI` in every addon. The two existing hosts retain `ns.DS`. Constructors use a dot and instance methods use a colon. Coordinates start at the top left, with positive y pointing down. The host owns game data, actions, localization and saved variables. Load the runtime once per addon. A version number identifies the source API. Different selections from that version have different file hashes.
 
@@ -86,7 +86,7 @@ python3 scripts/build.py --runtime-only
 python3 scripts/embed.py examples/SoaringStarter
 ```
 
-Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-1.1.0.zip --output MyAddon.zip`.
+Extract dist/SoaringStarter.zip into Interface/AddOns and open it with /suistart. Use the TOC in [the starter](examples/SoaringStarter/SoaringStarter.toc) as a template. Rename the folder, TOC, global frame and slash command for a new host. Run `python3 scripts/embed.py ../MyAddon --pin` once to record the reviewed version and file hashes in SoaringUI.lock. Commit that lock with the host. Omit --pin for normal builds. Keep the corresponding runtime archive for later builds. A standalone copy of embed.py can take `--library SoaringUI-1.2.0.zip --output MyAddon.zip`.
 
 The packager targets a clean, single-TOC addon directory. It includes TOC, Lua, XML, supported game media and licenses. It adds Libs/SoaringUI only inside the output ZIP. Each addon ships its own private copy. This reduces duplicated source maintenance, not installed size. Existing custom release pipelines can instead use manual embedding.
 
@@ -96,7 +96,7 @@ Save [this example](examples/configs/Minimal.json) as `SoaringUI.json` in the ad
 
 ```json
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "components": ["Button", "Dialog"],
   "icons": ["refresh"]
 }
@@ -109,7 +109,7 @@ python3 scripts/build.py --config ../MyAddon/SoaringUI.json --output dist/custom
 python3 scripts/embed.py ../MyAddon --library dist/custom/MyAddon.zip --pin
 ```
 
-Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-1.1.0.zip`. Full builds and Gallery keep their existing paths.
+Commit the manifest and `SoaringUI.lock`. Repeat both commands without `--pin` for normal builds. Review changed files before pinning again. Keep passing `--library` to select the custom runtime. Without `--output`, custom builds write `dist/custom/SoaringUI-1.2.0.zip`. Full builds and Gallery keep their existing paths.
 
 - `icons` is optional. List external textures by key — `refresh`, `usersThree`, `gearSix`, `xRegular`, `plus`, `user`. Geometric icons such as `check`, `close` and `search` need no file. Header includes settings and logo textures. Logo and MinimapButton include the default logo.
 - [The module registry](scripts/components.py) lists all components. Names starting with an underscore are private. The [RallyCall](examples/configs/RallyCall.json) and [LootBook](examples/configs/LootBook.json) examples track the hosts’ direct component and icon selections, including OverlayStack in RallyCall and Scrollbar and RowPool in LootBook. Hosts supply their own artwork.
@@ -184,6 +184,24 @@ Pass progress in [0, 1] and the full duration for the chosen direction. Increasi
 - Pass `interactive=true` to `createRoleIcon` or `createClassIcon` for a button with a native texture in `.icon`. The default remains a texture.
 - Use `tip:Begin(owner, {animate=true})` for reversible tooltip transitions. See the [component comparison](tests/parity.zh-CN.md) for test coverage and client differences.
 
+### Shared interaction motion
+
+Use the first row of `/sui` as a reference. The Lua components and web preview share the presets in `src/tokens/theme.json`.
+
+| Interaction | Presets | Full duration | Feedback |
+|---|---|---|---|
+| Hover in, hover out and focus | `control`, `row` | 160 ms each way | Fill, border, label and icon change together. The primary button uses `bgPrimaryHover`. |
+| Press and return | `pressDown`, `press` | 80 / 140 ms | The face moves down one UI unit. A plain checkbox compresses only its box. Hit areas stay fixed and quick taps dispatch immediately. |
+| Toggle and check | `switch`, `check` | 160 ms | The thumb slides or the check draws in two strokes. Checked controls still respond to hover. |
+| Tabs and sidebar | `segment` | 180 ms | The indicator follows selection. Hover only tints the item under the pointer. |
+| Slider | `slider` | 100 ms | Only programmatic values interpolate. Direct dragging, scrolling and moving windows follow the pointer. |
+
+Controls and overlay entrances use quadratic ease-out. Color changes interpolate with premultiplied alpha and reverse from the current color. Menus, tooltips and dialogs retain individual entrance and exit durations. Hide and recycling settle interaction feedback. `UI.setReducedMotion(true)` applies the target state immediately and preserves message dwell time.
+
+Custom-painted `menuItem` and `rowAction` buttons can opt in with `colorMotion="row"`. Standalone scrollbars provide immediate grip feedback by default and support `animate=true` for tinting. Built-in menus, lists and scroll areas already opt in.
+
+After building, run `lua5.1 tests/lua/interactions.lua` for interrupted transitions, hiding and recycling. Run `lua5.1 tests/lua/motion_bench.lua [runtime.lua] [runs]` under identical conditions to compare warmed-up Lua CPU time, temporary allocations and selected drawing calls. This simulation does not measure game FPS.
+
 ## Build and verify
 
 Use Python 3.9+, Node.js 22.13+ and Lua 5.1. Node generates Samples.lua from the same catalog function that powers the copy button. Only the development Gallery includes it. Use `/sui Button` or any other catalog ID for a single sample.
@@ -198,9 +216,9 @@ npm run test:addon
 
 Run `python3 scripts/verify.py` from the repository root with Lua 5.1. Set `LUA` to select an executable. Run `python3 scripts/verify.py --hosts` for the same suite plus both sibling addons. It checks the examples and existing locks before upgrading scratch copies, rebuilds without repinning, runs the hosts’ own tests and the RallyCall performance suite, checks the release and development packages, and loads both packaged runtimes in either order. Mixed-version coverage runs when a previous runtime is available. Only the version literal in each scratch test is adjusted.
 
-LootBook needs its existing offline inputs `output/Data.lua`, `output/evidence.csv` and `data/t1-sets.lua`, plus a Python environment with `lupa.lua51` (default `.venv/bin/python` in the data root). On POSIX the host run can also use that VM if no Lua executable is installed. For a separate worktree use `python3 scripts/verify.py --hosts --lootbook ../LootBook-worktree --lootbook-inputs ../LootBook`. See `--help` for path overrides. No host checkout, data file or installed addon is modified. Keep the reference selection in sync when adding or dropping components in either addon.
+LootBook needs its existing offline inputs `Data.lua`, `Crafting.lua`, `Reputation.lua`, `PvP.lua` and `evidence.csv` under `output/`, plus `data/t1-sets.lua`, plus a Python environment with `lupa.lua51` (default `.venv/bin/python` in the data root). On POSIX the host run can also use that VM if no Lua executable is installed. For a separate worktree use `python3 scripts/verify.py --hosts --lootbook ../LootBook-worktree --lootbook-inputs ../LootBook`. See `--help` for path overrides. No host checkout, data file or installed addon is modified. Keep the reference selection in sync when adding or dropping components in either addon.
 
-The build emits runtime, Gallery and source ZIPs under `dist/`, plus `SoaringUI-1.1.0-SHA256SUMS.txt`. Tests rebuild the ZIPs from the source archive in an empty directory. Edit the ordered fragments in `src/lua/` and rebuild. Do not load them individually. After a reviewed runtime change, refresh the starter lock with `python3 scripts/embed.py examples/SoaringStarter --pin` and rebuild the source package.
+The build emits runtime, Gallery and source ZIPs under `dist/`, plus `SoaringUI-1.2.0-SHA256SUMS.txt`. Tests rebuild the ZIPs from the source archive in an empty directory. Edit the ordered fragments in `src/lua/` and rebuild. Do not load them individually. After a reviewed runtime change, refresh the starter lock with `python3 scripts/embed.py examples/SoaringStarter --pin` and rebuild the source package.
 
 For in-game acceptance use the separate Gallery. Test both recipes with normal and reduced motion, varied UI scales, rapid Escape, reopening, combat changes and both addons enabled. Browser previews and mock frames cannot verify real client rendering, event order or protected input.
 

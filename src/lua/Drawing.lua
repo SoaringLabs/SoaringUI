@@ -37,14 +37,17 @@ function DS.addBorder(parent, token, thickness, layer, anchor)
     edges.right:SetWidth(size)
 
     function edges:SetColor(nextToken)
-        for _, side in ipairs({ self.top, self.bottom, self.left, self.right }) do
-            DS.setFill(side, nextToken)
-        end
+        local r,g,b,a=DS.rgba(nextToken)
+        self.top:SetColorTexture(r,g,b,a)
+        self.bottom:SetColorTexture(r,g,b,a)
+        self.left:SetColorTexture(r,g,b,a)
+        self.right:SetColorTexture(r,g,b,a)
     end
     function edges:SetShown(visible)
-        for _, side in ipairs({ self.top, self.bottom, self.left, self.right }) do
-            side:SetShown(visible)
-        end
+        self.top:SetShown(visible)
+        self.bottom:SetShown(visible)
+        self.left:SetShown(visible)
+        self.right:SetShown(visible)
     end
     return edges
 end

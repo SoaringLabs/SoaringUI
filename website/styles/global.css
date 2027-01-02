@@ -242,7 +242,33 @@ textarea:focus-visible {
 }
 
 /* ── SoaringUI Components: Button ───────────────────────────── */
-.ui {
+/* Keep the hit rectangle still when the artwork moves. */
+.ui, .toggle-chip, .wow-emblem, .minimap-btn {
+  display: inline-flex;
+  min-width: 0;
+  padding: 0;
+}
+.press-face {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ui, .toggle-chip, .wow-emblem, .minimap-btn):enabled:active:not([data-press='off']):not([data-animate='false']) > .press-face,
+  .tabs:not([data-animate='false']) button:active > .press-face {
+    --press-motion: var(--m-tr-pressDown);
+    transform: translateY(var(--m-dist-pressY));
+  }
+  .tick.checkbox:not([data-animate='false']):active .tick-box {
+    --press-motion: var(--m-tr-pressDown);
+    transform: scale(var(--m-scale-checkPress));
+  }
+}
+[data-animate='false'], [data-animate='false'] * {
+  transition: none !important;
+}
+.ui > .press-face {
   background: var(--base);
   box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--ink);
@@ -261,14 +287,11 @@ textarea:focus-visible {
     background-color var(--m-tr-control),
     box-shadow var(--m-tr-control),
     color var(--m-tr-control),
-    transform var(--m-tr-press),
+    transform var(--press-motion, var(--m-tr-press)),
     opacity var(--m-tr-control);
 }
-.ui[data-icon-only='true'] {
+.ui[data-icon-only='true'] > .press-face {
   padding: 0;
-}
-.ui[data-animate='false'], .ui[data-animate='false'] * {
-  transition: none;
 }
 .ui-icon {
   display: inline-flex;
@@ -284,19 +307,13 @@ textarea:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ui:enabled:hover {
+.ui:enabled:hover > .press-face {
   background: var(--over);
   box-shadow: inset 0 0 0 1px var(--rim);
   color: var(--bright);
 }
 .ui:enabled:hover .ui-icon {
   color: var(--iconBright);
-}
-.ui:enabled:active:not([data-press='off']):not([data-animate='false']) {
-  transform: translateY(var(--m-dist-pressY));
-  box-shadow:
-    inset 0 0 0 1px var(--rim),
-    inset 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 .icon {
   width: 12px;
@@ -524,6 +541,7 @@ textarea:focus-visible {
 }
 .pop-item.choice:hover,
 .pop-item.choice.focused {
+  background: var(--bgPrimaryHover);
   color: var(--textPrimary);
 }
 .pop-mark {
@@ -569,31 +587,35 @@ textarea:focus-visible {
 }
 .tabs button {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0;
   position: relative;
   z-index: 1;
   flex: 1;
   height: 100%;
+}
+.tabs .press-face {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   line-height: 1;
   color: var(--textMuted);
   padding: 0 6px;
   white-space: nowrap;
   transition:
+    background-color var(--m-tr-control),
     color var(--m-tr-control),
-    transform var(--m-tr-press);
+    transform var(--press-motion, var(--m-tr-press));
 }
-.tabs button:hover {
+.tabs button:hover .press-face {
+  background: var(--ghostHover);
   color: var(--textPrimary);
 }
-.tabs button[aria-selected='true'] {
+.tabs button[aria-selected='true'] .press-face {
   color: var(--accentBright);
 }
-.tabs button:active {
-  transform: translateY(var(--m-dist-pressY));
+.tabs button[aria-selected='true']:hover .press-face {
+  background: var(--accentTint);
 }
 
 /* ── Checkbox and Switch ───────────────────────────────────────── */
@@ -627,17 +649,16 @@ textarea:focus-visible {
   transition:
     background-color var(--m-tr-check),
     border-color var(--m-tr-check),
-    transform var(--m-tr-press);
+    transform var(--press-motion, var(--m-tr-press));
 }
-.tick.checkbox:hover .tick-box {
+.tick.checkbox:hover .tick-box,
+.tick.switch:hover .switch-track {
+  background: var(--bgControl);
   border-color: var(--borderFocus);
 }
 .tick.checkbox[aria-checked='true'] .tick-box {
   background: var(--segmentGold);
   border-color: var(--segmentRim);
-}
-.tick.checkbox:active .tick-box {
-  transform: scale(var(--m-scale-checkPress));
 }
 .switch-track {
   width: 30px;
@@ -661,8 +682,8 @@ textarea:focus-visible {
     transform var(--m-tr-switch),
     background-color var(--m-tr-switch);
 }
-.tick.switch:hover .switch-track {
-  border-color: var(--borderFocus);
+.tick.switch:hover .switch-thumb {
+  background: var(--textSecondary);
 }
 .tick.switch[aria-checked='true'] .switch-track {
   background: var(--segmentGold);
@@ -672,7 +693,17 @@ textarea:focus-visible {
   transform: translateX(16px);
   background: var(--accentBright);
 }
+.tick.checkbox[aria-checked='true']:hover .tick-box,
+.tick.switch[aria-checked='true']:hover .switch-track {
+  border-color: var(--accent);
+}
+.tick.switch[aria-checked='true']:hover .switch-thumb {
+  background: var(--textPrimary);
+}
 .toggle-chip {
+  max-width: 100%;
+}
+.toggle-chip > .press-face {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -687,25 +718,22 @@ textarea:focus-visible {
     background-color var(--m-tr-control),
     border-color var(--m-tr-control),
     color var(--m-tr-control),
-    transform var(--m-tr-press);
+    transform var(--press-motion, var(--m-tr-press));
 }
-.toggle-chip:hover {
+.toggle-chip:hover > .press-face {
   background: var(--bgControl);
   border-color: var(--borderControlHover);
   color: var(--textSecondary);
 }
-.toggle-chip[data-checked='true'] {
+.toggle-chip[data-checked='true'] > .press-face {
   background: var(--accentTint);
   border-color: var(--accentBorder);
   color: var(--accentBright);
 }
-.toggle-chip[data-checked='true']:hover {
+.toggle-chip[data-checked='true']:hover > .press-face {
   background: var(--accentSoft);
   border-color: var(--borderFocus);
   color: var(--textPrimary);
-}
-.toggle-chip:active {
-  transform: translateY(var(--m-dist-pressY));
 }
 .toggle-chip-label {
   line-height: 1.5;
@@ -783,12 +811,11 @@ textarea:focus-visible {
   transition:
     left var(--m-tr-slider),
     background-color var(--m-tr-control),
-    box-shadow var(--m-tr-control),
-    transform var(--m-tr-press);
+    box-shadow var(--m-tr-control);
 }
 .sui-slider[data-dragging='true'] .sui-slider-fill,
 .sui-slider[data-dragging='true'] .sui-slider-thumb {
-  transition-property: background-color, box-shadow, transform;
+  transition-property: background-color, box-shadow;
 }
 .sui-slider:hover .sui-slider-thumb,
 .sui-slider[data-dragging='true'] .sui-slider-thumb {
@@ -1082,9 +1109,12 @@ textarea:focus-visible {
   text-align: left;
   line-height: 1;
   color: var(--textSecondary);
-  transition: color var(--m-tr-row);
+  transition:
+    background-color var(--m-tr-row),
+    color var(--m-tr-row);
 }
-.sidebar-item:not(.choice):hover {
+.sidebar-item:hover {
+  background: var(--ghostHover);
   color: var(--textPrimary);
 }
 .sidebar-item.choice {
@@ -1114,6 +1144,7 @@ textarea:focus-visible {
 }
 .list::-webkit-scrollbar-thumb {
   background: var(--scrollThumb);
+  transition: background-color var(--m-tr-control);
 }
 .list::-webkit-scrollbar-thumb:hover {
   background: var(--scrollThumbHover);
@@ -1140,6 +1171,10 @@ textarea:focus-visible {
   background: var(--accentSoft);
   color: var(--accentBright);
   box-shadow: inset 2px 0 0 var(--accent);
+}
+.list-row.choice:hover {
+  background: var(--bgPrimaryHover);
+  color: var(--textPrimary);
 }
 
 .data-table {
@@ -1181,6 +1216,9 @@ textarea:focus-visible {
   background: var(--ghostHover);
   color: var(--textPrimary);
 }
+.data-table .th-btn.sorted:hover {
+  background: var(--accentSoft);
+}
 .data-table tbody tr {
   cursor: pointer;
   transition: background-color var(--m-tr-row);
@@ -1190,6 +1228,9 @@ textarea:focus-visible {
 }
 .data-table tbody tr.selected {
   background: var(--accentSoft);
+}
+.data-table tbody tr.selected:hover {
+  background: var(--bgPrimaryHover);
 }
 .data-table tbody td {
   padding: 0 8px;
@@ -1251,7 +1292,7 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
 }
-.wow-emblem {
+.wow-emblem > .press-face {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1263,17 +1304,14 @@ textarea:focus-visible {
     background-color var(--m-tr-control),
     border-color var(--m-tr-control),
     box-shadow var(--m-tr-control),
-    transform var(--m-tr-press);
+    transform var(--press-motion, var(--m-tr-press));
 }
-.wow-emblem:hover {
+.wow-emblem:hover > .press-face {
   background: var(--bgControl);
   border-color: var(--borderFocus);
   box-shadow: inset 0 0 0 1px var(--accentTint);
 }
-.wow-emblem:active {
-  transform: translateY(var(--m-dist-pressY));
-}
-.wow-item {
+.wow-item > .press-face {
   border-color: var(--borderControlHover);
 }
 .money {
@@ -1305,6 +1343,8 @@ textarea:focus-visible {
 .minimap-btn {
   width: 30px;
   height: 30px;
+}
+.minimap-btn > .press-face {
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -1317,16 +1357,13 @@ textarea:focus-visible {
     border-color var(--m-tr-control),
     box-shadow var(--m-tr-control),
     color var(--m-tr-control),
-    transform var(--m-tr-press);
+    transform var(--press-motion, var(--m-tr-press));
 }
-.minimap-btn:hover {
+.minimap-btn:hover > .press-face {
   background: var(--bgControl);
   border-color: var(--borderFocus);
   box-shadow: inset 0 0 0 1px var(--accentTint);
   color: var(--textPrimary);
-}
-.minimap-btn:active {
-  transform: translateY(var(--m-dist-pressY));
 }
 
 

@@ -153,28 +153,33 @@ function DS.createButton(parent, opts)
     end
 
     local function paint(bg,edge,text,icon)
-        b:SetSurface(bg,edge)
-        DS.setTextColor(b.caption,text)
-        if b.icon then b.icon:SetColor(icon) end
-        if b.cells then
+        if bg or edge then b:SetSurface(bg,edge) end
+        if text then DS.setTextColor(b.caption,text) end
+        if b.icon and icon then b.icon:SetColor(icon) end
+        if text and b.cells then
             for _,cell in ipairs(b.cells) do DS.setTextColor(cell,text) end
         end
     end
-    local tint
-    if opts.animate~=false and (opts.pressFeedback or opts.colorMotion) then
-        tint=Motion.colors(opts.colorMotion or "control",paint)
+    local tint,tintKey
+    -- Hosts can paint a row themselves between ApplyStyle calls. Our own
+    -- row controls request a tint explicitly so a late tick cannot overwrite it.
+    if opts.animate~=false and opts.colorMotion~=false and (standard or opts.pressFeedback or opts.colorMotion) then
+        tint,tintKey=Motion.colors(opts.colorMotion or "control",paint)
     end
     function b:ApplyStyle(instant)
         local p=resolvePalette()
         local bg,text=p.bg,p.text
-        -- Only the sliding indicator paints a sidebar background.
-        if opts.movingSelection then bg="transparent" end
+        -- Selection belongs to the moving indicator. The hover wash is independent.
+        if opts.movingSelection then
+            bg=self._enabled and self._hovered and not self._suppressHover and "ghostHover" or "transparent"
+        end
         if self.cells then
             if self._state=="active" then text="accentBright"
             elseif self._hovered then bg="rowHover" end
         end
-        if tint then tint(instant,bg,p.border,text,p.icon or text)
-        else paint(bg,p.border,text,p.icon or text) end
+        local icon=b.icon and (p.icon or text) or "transparent"
+        if tint then tint(instant,bg,p.border,text,icon)
+        else paint(bg,p.border,text,icon) end
         if self.accentBar then
             self.accentBar:SetAccent(self._state == "active" and "accent" or nil)
         end
@@ -212,6 +217,8 @@ function DS.createButton(parent, opts)
     function b:SetState(state, instant)
         self._state = state or "default"
         if self.icon and self.icon.SetBusy then self.icon:SetBusy(self._state == "busy", instant) end
+        -- Preserve synchronous programmatic updates on ordinary host buttons.
+        if instant==nil and standard and not opts.colorMotion and not opts.pressFeedback then instant=true end
         self:ApplyStyle(instant)
     end
 
@@ -231,7 +238,6 @@ function DS.createButton(parent, opts)
     b:SetScript("OnEnter", function(self)
         self._hovered = true
         self:ApplyStyle()
-        if not tint and opts.animate~=false and not self._suppressHover then DS.appear(self.bg, "control") end
         if opts.onEnter then opts.onEnter(self) end
     end)
     b:SetScript("OnLeave", function(self)
@@ -240,7 +246,7 @@ function DS.createButton(parent, opts)
         if opts.onLeave then opts.onLeave(self) end
     end)
     b:SetScript("OnHide", function(self)
-        if self._hovered or tint then
+        if self._hovered or (tintKey and Motion.pending(tintKey)) then
             self._hovered = false
             self:ApplyStyle(true)
         end

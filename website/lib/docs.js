@@ -189,11 +189,11 @@ const COMPONENT_DOCS = {
       p('iconOnly', 'boolean', 'false', '仅图标', '图标居中，隐藏文字。建议宽高相同。', { defaultValue: false, boolToggle: true }),
       p('pulseOnClick', 'boolean', 'false', '点击旋转', '使用 refresh 图标时，示例默认开启短暂旋转。', { defaultValue: false, boolToggle: true }),
       fn('SetIconShown', '(shown)', '显隐图标', 'control:SetIconShown(false)', '重新排列图标与文字。'),
-      p('pressFeedback', 'boolean', '自动', '按压反馈', '标准样式居中对齐且未传 onMouseDown 时默认启用，按下时视觉面下移 1 UI 单位且热区不动；传 false 可关闭。', {
+      p('pressFeedback', 'boolean', '自动', '按压反馈', '标准居中按钮在未传 onMouseDown 时默认启用。按下用 80 ms 下移 1 个 UI 单位，松开用 140 ms 回位。点击区域固定，传 false 可关闭。', {
         defaultValue: true,
         boolToggle: true,
       }),
-      p('animate', 'boolean', 'true', '过渡动效', '控制悬停渐变与按压位移，传 false 立即切换状态。', {
+      p('animate', 'boolean', 'true', '过渡动效', '移入和移出各用 160 ms，快速折返从当前显示色继续。传 false 关闭颜色过渡和按压位移。', {
         defaultValue: true,
         omitWhenDefault: true,
         boolToggle: true,
@@ -564,7 +564,7 @@ const COMPONENT_DOCS = {
       p('padTop', 'number', '8', '顶部内边距', '标题上方留白。'),
       p('padBottom', 'number', '4', '底部内边距', '最后一项下方留白。'),
       p('edge', 'number', '6', '安全边距', '靠边翻转与钳制时相对父容器边缘的最小距离。'),
-      p('colorMotion', 'string', 'nil', '行颜色动效', '传 "row" 为所有菜单行开启悬停背景与文字色过渡。'),
+      p('colorMotion', 'string | false', '"row"', '行颜色动效', '默认用 160 ms 渐变背景和文字。显式传 "row" 时附注也参与渐变，传 false 关闭行颜色过渡。'),
       cb('AddItem.onClick', 'function', 'nil', '菜单项点击', '仅在菜单打开且未处于关闭过渡时执行，避免关闭中误触重复操作。'),
       fn('AddItem', '(spec)', '添加操作项', 'control:AddItem({ label = "移除", variant = "menuItemDanger", onClick = ... })', '支持 label、variant（menuItem / menuItemDanger）、icon、hasMeta、onClick。'),
       fn('Open', '(spec)', '打开并定位菜单', 'control:Open({ title = "队伍操作", titleColor = "textPrimary" })', '动态测宽、按光标定位并靠边翻转；设 atCursor = false 时使用 fallbackX / fallbackY。'),
@@ -821,6 +821,11 @@ const COMPONENT_DOCS = {
         dimension: 'h',
       }),
       p('rowHeight', 'number', '28', '单行高度', '决定每行高度与鼠标滚轮单次滚动步长。'),
+      p('animate', 'boolean', 'true', '行与滚动条过渡', '悬停和选中时平滑变色。复用行时立即重置，拖动始终跟手。', {
+        defaultValue: true,
+        omitWhenDefault: true,
+        boolToggle: true,
+      }),
       p('value', 'number', 'nil', '初始选中行', '1-based 索引，省略则不选中任何行。'),
       p('format', 'function', 'tostring', '行格式化函数', '传入 format(item, index) 返回每行要显示的字符串。'),
       cb('onSelect', 'function', 'nil', '选中回调', '点击某行时触发 onSelect(item, index)。'),
@@ -855,7 +860,7 @@ const COMPONENT_DOCS = {
         max: 200,
         dimension: 'h',
       }),
-      p('animate', 'boolean', 'true', '表头动效', '控制表头悬停过渡与排序箭头翻转动画。', {
+      p('animate', 'boolean', 'true', '表头动效', '控制表头、数据行和滚动条的颜色过渡以及排序箭头翻转。', {
         defaultValue: true,
         omitWhenDefault: true,
         boolToggle: true,

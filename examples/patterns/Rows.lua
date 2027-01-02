@@ -22,7 +22,7 @@ pool = UI.createRowPool(root, {
         local pressed
         return UI.createButton(parent, {
             x=16, y=40+(slot-1)*28, w=408, h=28, variant="menuItem",
-            align="LEFT", padLeft=10, accentBar=true,
+            align="LEFT", padLeft=10, accentBar=true, colorMotion="row",
             onMouseDown=function(row) pressed=pool:Token(row) end,
             onClick=function(row)
                 local _, index = pool:Get(row, pressed)
@@ -33,14 +33,16 @@ pool = UI.createRowPool(root, {
     end,
     bind=function(row, item, index)
         row:SetLabel(string.format("%02d    %s", index, item))
-        row:SetState(selected==index and "active" or "default", true)
+        row:SetState(selected==index and "active" or "default", row.itemIndex~=index)
+        row.itemIndex=index
     end,
     reset=function(row)
         if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+        row:Hide() -- clear any hover tint before the pool shows the next item
     end,
 })
 bar = UI.createScrollbar(root, {
-    x=436, y=40, h=140, visible=visible, total=#items, onChange=render,
+    x=436, y=40, h=140, animate=true, visible=visible, total=#items, onChange=render,
 })
 root:EnableMouseWheel(true)
 root:SetScript("OnMouseWheel", function(_, delta) bar:Wheel(delta) end)

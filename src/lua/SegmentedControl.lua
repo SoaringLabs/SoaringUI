@@ -55,30 +55,31 @@ function DS.createSegmentedControl(parent, opts)
     box._leftHover = false
     box._rightHover = false
 
-    local function sync()
-        if box._active then
-            box.border:SetColor(box._leftHover and "success" or "successBorder")
-            DS.setFill(dot, box._leftHover and "successBright" or "success")
-            DS.setFill(left.bg, box._leftHover and "successHover" or "successBg")
-            DS.setTextColor(leftLabel, box._leftHover and "successBright" or "success")
-            DS.setFill(right.bg, box._rightHover and "ghostHover" or "transparent")
-            DS.setTextColor(rightLabel, box._rightHover and "textPrimary" or "textSecondary")
-        else
-            box.border:SetColor((box._leftHover or box._rightHover) and "borderControlHover" or "borderControl")
-            DS.setFill(dot, box._leftHover and "textMuted" or "textFaint")
-            DS.setFill(left.bg, box._leftHover and "ghostHover" or "transparent")
-            DS.setTextColor(leftLabel, box._leftHover and "textPrimary" or "textMuted")
-            DS.setFill(right.bg, box._rightHover and "ghostHover" or "transparent")
-            DS.setTextColor(rightLabel, box._rightHover and "textPrimary" or "textMuted")
-        end
+    local tint=Motion.colors("control",function(edge,indicator,lbg,link,rbg,rink)
+        if edge then box.border:SetColor(edge) end
+        if indicator then DS.setFill(dot,indicator) end
+        if lbg then DS.setFill(left.bg,lbg) end
+        if link then DS.setTextColor(leftLabel,link) end
+        if rbg then DS.setFill(right.bg,rbg) end
+        if rink then DS.setTextColor(rightLabel,rink) end
+    end)
+    local function sync(snap)
+        local active,l,r=box._active,box._leftHover,box._rightHover
+        local edge=active and (l and "success" or "successBorder")
+            or ((l or r) and "borderControlHover" or "borderControl")
+        local dotColor=active and (l and "successBright" or "success") or (l and "textMuted" or "textFaint")
+        local bg=active and (l and "successHover" or "successBg") or (l and "ghostHover" or "transparent")
+        tint(snap or opts.animate==false, edge, dotColor, bg, active and dotColor or (l and "textPrimary" or "textMuted"),
+            r and "ghostHover" or "transparent",r and "textPrimary" or "textMuted")
     end
-
-    left:SetScript("OnEnter", function() box._leftHover = true; sync(); DS.appear(left.bg, "control") end)
-    left:SetScript("OnLeave", function() box._leftHover = false; sync() end)
+    local function bindHover(button,key)
+        button:SetScript("OnEnter",function() box[key]=true; sync() end)
+        button:SetScript("OnLeave",function() box[key]=false; sync() end)
+        button:SetScript("OnHide",function() box[key]=false; sync(true) end)
+    end
+    bindHover(left,"_leftHover")
+    bindHover(right,"_rightHover")
     left:SetScript("OnClick", function() if opts.onLeftClick then opts.onLeftClick() end end)
-
-    right:SetScript("OnEnter", function() box._rightHover = true; sync(); DS.appear(right.bg, "control") end)
-    right:SetScript("OnLeave", function() box._rightHover = false; sync() end)
     right:SetScript("OnClick", function() if opts.onRightClick then opts.onRightClick() end end)
 
     function box:SetActive(active)

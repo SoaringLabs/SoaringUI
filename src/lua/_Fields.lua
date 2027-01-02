@@ -2,8 +2,8 @@
 local function fieldFeedback(box,edit,opts,icon)
     local hovered,focused=false,false
     local tint=Motion.colors("control",function(edge,ink)
-        box.border:SetColor(edge)
-        if icon then icon:SetColor(ink) end
+        if edge then box.border:SetColor(edge) end
+        if icon and ink then icon:SetColor(ink) end
     end)
     local function sync(snap)
         local over=hovered or box._clearHover
