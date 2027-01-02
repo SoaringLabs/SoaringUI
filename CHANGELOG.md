@@ -1,5 +1,12 @@
 # SoaringUI changes
 
+## 1.2.0
+
+- **Smoother feedback.** Buttons, navigation, fields, menus, lists and tables share 160 ms color transitions. Reversing a hover starts at the current color. Premultiplied alpha blending fixes the flash on the primary button.
+- **Predictable input.** Pressable faces move down in 80 ms and return in 140 ms without moving the hit area. Selection indicators move independently of hover. Checked controls and selected rows still respond to the pointer. Native dragging stays immediate.
+- **Lower interaction overhead.** Concurrent transitions share reusable buffers. Unchanged color channels skip drawing calls, and recycled rows clear stale highlights without repainting every idle row. The new Lua benchmark measures CPU time, temporary allocations and drawing calls in a simulated UI.
+- **Upgrade from 1.1.** Keep the current component selection and rebuild the pinned runtime. Standalone scrollbars retain instant feedback unless you pass `animate=true`. Pass `colorMotion=false` to keep host-painted menu colors immediate. See the [motion reference](README.md#shared-interaction-motion) and [中文动效规范](README.zh-CN.md#统一交互动效).
+
 ## 1.1.0
 
 - Read the private runtime's motion preference with `UI.isReducedMotion()`. Use `UI.transition` on a dedicated frame to coordinate custom geometry and opacity, reverse in flight and skip motion consistently.

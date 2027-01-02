@@ -43,8 +43,17 @@ for (const name of Object.keys(theme.motionEngine.presets)) {
   }
 }
 assert.equal(getPreset('menu').duration, theme.motion.menu)
-for (const name of ['panel', 'menu']) assert.equal(easingFor(getPreset(name).enterEase)(0.5), 0.75)
-assert.ok(Math.abs(easingFor(getPreset('segment').enterEase)(0.5) - 0.875) < 0.0001)
+for (const name of Object.keys(theme.motionEngine.presets)) {
+  assert.equal(easingFor(getPreset(name).enterEase)(0.5), 0.75, name)
+}
+for (const name of ['control', 'row', 'switch', 'check']) {
+  assert.equal(getPreset(name).duration, 0.16, name)
+}
+assert.equal(getPreset('pressDown').duration, 0.08)
+assert.equal(getPreset('press').duration, 0.14)
+assert.equal(getPreset('segment').duration, 0.18)
+assert.match(css, /--press-motion: var\(--m-tr-pressDown\)/)
+assert.match(css, /transform var\(--press-motion, var\(--m-tr-press\)\)/)
 
 function tick(time) {
   assert.equal(frames.size, 1)

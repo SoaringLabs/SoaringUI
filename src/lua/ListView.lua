@@ -6,14 +6,18 @@ function DS.createListView(parent,o)
     local function render(offset)
         pool:Update(data, math.floor(offset/rh)+1)
     end
-    local list=DS.createScrollArea(parent,{x=o.x,y=o.y,w=w-6,h=h,step=rh,onScroll=render})
+    -- A recycled row may be partway through fading *out* even when its
+    -- logical state is already default. Only those rows need a fresh palette.
+    local function markChanged(row) row._needsReset=true end
+    local list=DS.createScrollArea(parent,{x=o.x,y=o.y,w=w-6,h=h,step=rh,onScroll=render,animate=o.animate})
     pool=DS.createRowPool(list.child,{
         count=math.ceil(h/rh)+1, key=o.key,
         create=function(container)
             local pressed
             return DS.createButton(container,{
                 w=w-6,h=rh,align="LEFT",padLeft=8,variant="menuItem",
-                colorMotion="row",accentBar=not o.tableRows,
+                colorMotion="row",animate=o.animate,accentBar=not o.tableRows,
+                onEnter=markChanged,
                 onMouseDown=function(row) pressed=pool:Token(row) end,
                 onClick=function(row)
                     local _,index=pool:Get(row,pressed)
@@ -23,16 +27,20 @@ function DS.createListView(parent,o)
             })
         end,
         reset=function(row,item,index)
-            row._hovered=false
             row.index=nil
-            row:SetState("default",true)
+            if row._needsReset or row._state~="default" then
+                row._hovered,row._needsReset=false,false
+                row:SetState("default",true)
+            end
             if o.onReset then o.onReset(row,item,index) end
         end,
         bind=function(row,item,index)
-            row.index=index
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT",0,-(index-1)*rh)
-            row:SetState(list.selected==index and "active" or "default",true)
+            if row.index~=index then
+                row.index=index
+                row:SetPoint("TOPLEFT",0,-(index-1)*rh)
+            end
+            local state=list.selected==index and "active" or "default"
+            if row._state~=state or o.onReset then row:SetState(state,true) end
             row:SetLabel(o.format and o.format(item,index) or tostring(item))
         end,
     })
@@ -43,7 +51,11 @@ function DS.createListView(parent,o)
         assert(index==nil or data[index]~=nil,"Invalid list index")
         self.selected=index
         for _,row in ipairs(self.rows) do
-            row:SetState(index and row.index==index and "active" or "default",silent)
+            local state=index and row.index==index and "active" or "default"
+            if row._state~=state or silent then
+                row:SetState(state,silent)
+                row._needsReset=not silent or row._hovered
+            end
         end
         if not silent and index and o.onSelect then o.onSelect(data[index],index) end
     end

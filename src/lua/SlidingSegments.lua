@@ -18,10 +18,9 @@ function DS.createSlidingSegments(parent, opts)
     local current, origin, goal = inset, inset, inset
     local currentW, originW, goalW = widths[1], widths[1], widths[1]
     local function place(x, w)
+        if currentW~=w then thumb:SetWidth(w) end
         currentW = w
-        thumb:SetWidth(w)
         current = x
-        thumb:ClearAllPoints()
         thumb:SetPoint("TOPLEFT", x, -inset)
     end
     local function finish()
@@ -31,23 +30,16 @@ function DS.createSlidingSegments(parent, opts)
     local function slide(progress)
         place(origin + (goal-origin)*progress, originW + (goalW-originW)*progress)
     end
-    thumb:SetScript("OnHide", finish)
     thumb:Show()
     local buttons = {}
     for i, label in ipairs(opts.labels) do
         local button = DS.createButton(track, {
             x=offsets[i], y=0, w=widths[i], h=height, label=label,
-            fontSize=12, variant="segment",
-            pressFeedback=opts.pressFeedback,
-            onMouseDown=not opts.pressFeedback and function(b) b.caption:SetPoint("TOPLEFT",0,-1) end or nil,
+            fontSize=12, variant="segment",colorMotion="control",
+            animate=opts.animate,pressFeedback=opts.pressFeedback~=false,
             onClick=function() opts.onSelect(i) end,
         })
         button:SetFrameLevel(thumb:GetFrameLevel()+1)
-        if not opts.pressFeedback then
-            local function reset(b) b.caption:SetPoint("TOPLEFT",0,0) end
-            button:SetScript("OnMouseUp",reset)
-            button:HookScript("OnHide",reset)
-        end
         buttons[i] = button
     end
     track.buttons = buttons
@@ -55,22 +47,31 @@ function DS.createSlidingSegments(parent, opts)
         for _, button in ipairs(buttons) do button:SetControlEnabled(enabled) end
     end
     local tint=Motion.colors("segment",function(bg,rim) thumb:SetSurface(bg,rim) end)
-    function track:Select(index, snap)
-        if self.selected == index then
-            if snap then finish() end
-            return
-        end
-        local initial = self.selected == nil
-        self.selected = index
+    local function style(index,snap)
         local neutral = index == 1 and opts.neutralFirst ~= false
-        tint(initial or snap or not opts.pressFeedback,neutral and "segmentIdle" or "segmentGold",
+        tint(snap,neutral and "segmentIdle" or "segmentGold",
             neutral and "borderControlHover" or "segmentRim")
-        for i, button in ipairs(buttons) do
-            button:SetState(i == index and "active" or "default",initial or snap)
+    end
+    thumb:SetScript("OnHide",function()
+        finish()
+        if track.selected then style(track.selected,true) end
+    end)
+    function track:Select(index, snap)
+        snap=snap or opts.animate==false
+        if self.selected==index and not snap then return end
+        local previous = self.selected
+        snap = snap or not previous
+        self.selected = index
+        style(index,snap)
+        if snap then
+            for i,button in ipairs(buttons) do button:SetState(i == index and "active" or "default",true) end
+        else
+            buttons[previous]:SetState("default")
+            buttons[index]:SetState("active")
         end
         origin, goal = current, offsets[index]
         originW, goalW = currentW, widths[index]
-        if initial or snap or origin == goal then finish()
+        if snap or (origin == goal and originW == goalW) then finish()
         else Motion.tween(thumb,"segment",0,1,slide) end
     end
     return track

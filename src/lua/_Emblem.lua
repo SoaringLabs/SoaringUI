@@ -10,8 +10,8 @@ local function emblem(button,opts,logo)
     local ring=DS.addBorder(inner,"transparent",1)
     local tint=Motion.colors("control",function(bg,edge,inset,ink)
         face:SetSurface(bg,edge)
-        ring:SetColor(inset)
-        if logo and button.icon then button.icon:SetVertexColor(DS.rgba(ink)) end
+        if inset then ring:SetColor(inset) end
+        if logo and button.icon and ink then button.icon:SetVertexColor(DS.rgba(ink)) end
     end)
     function button:SetHovered(active,snap)
         self.hovered=active==true

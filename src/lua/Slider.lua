@@ -35,9 +35,9 @@ function DS.createSlider(parent,o)
     halo:SetPoint("TOPLEFT",-2,2)
     halo:SetPoint("BOTTOMRIGHT",2,-2)
     local tint=Motion.colors("control",function(track,thumbColor,glow)
-        DS.setFill(fill,track)
-        knob:SetSurface(thumbColor)
-        DS.setFill(halo,glow)
+        if track then DS.setFill(fill,track) end
+        if thumbColor then knob:SetSurface(thumbColor) end
+        if glow then DS.setFill(halo,glow) end
     end)
     local dragging,inside=false,false
     local function highlight(hover,snap)

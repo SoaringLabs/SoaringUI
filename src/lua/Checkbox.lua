@@ -42,8 +42,8 @@ local function chipCheckbox(parent, opts)
     local tint=Motion.colors("control",function(bg,rim,box,edge,text,ink)
         b:SetSurface(bg,rim)
         checkBox:SetSurface(box,edge)
-        DS.setTextColor(label,text)
-        checkMark:SetColor(ink)
+        if text then DS.setTextColor(label,text) end
+        if ink then checkMark:SetColor(ink) end
     end)
     local function sync(snap)
         local hover=b._hovered

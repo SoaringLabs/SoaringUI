@@ -4,7 +4,7 @@ function DS.createTable(parent,o)
     local data={}
     local cols=#o.columns
     local cw=math.floor((w-6)/cols)
-    f.list=DS.createListView(f,{x=0,y=28,w=w,h=h-28,tableRows=true,onSelect=o.onSelect})
+    f.list=DS.createListView(f,{x=0,y=28,w=w,h=h-28,tableRows=true,animate=o.animate,onSelect=o.onSelect})
     for _,row in ipairs(f.list.rows) do
         local cells={}
         for i=1,cols do
@@ -19,6 +19,7 @@ function DS.createTable(parent,o)
     f.headers={}
     function f:Sort(i)
         local selected=data[self.list.selected]
+        local previous=self.column
         self.desc=self.column==i and not self.desc or false
         self.column=i
         table.sort(data,function(a,b)
@@ -28,33 +29,38 @@ function DS.createTable(parent,o)
         local index
         for n,item in ipairs(data) do if item==selected then index=n; break end end
         self.list:SetItems(data,index)
-        for n,header in ipairs(self.headers) do
-            local active=n==i
-            header.arrow:SetColor(active and "accentBright" or "textMuted")
-            header.arrow:SetAlpha(active and 1 or 0.28)
-            local goal=active and self.desc and 0 or 1
-            Motion.tween(header.arrow,"control",header.progress,goal,function(v)
-                header.progress=v
-                header.arrow:SetChevronProgress(v)
-            end,nil,o.animate==false)
-            header:ApplyStyle()
-        end
+        if previous and previous~=i then self.headers[previous]:UpdateSort() end
+        self.headers[i]:UpdateSort()
     end
     for i,label in ipairs(o.columns) do
         local b=DS.createButton(f,{x=(i-1)*cw,y=0,w=cw,h=28,label=label,align="LEFT",padLeft=8,
-            padRight=22,variant="menuItem",onClick=function() f:Sort(i) end})
+            padRight=22,variant="menuItem",animate=false,onClick=function() f:Sort(i) end})
         b.arrow=DS.createIcon(b,"chevron",{point="RIGHT",ox=-8,size=10,direction="up"})
-        b.arrow:SetAlpha(0.28)
         b.progress=1
-        local tint=Motion.colors("control",function(bg,ink)
-            b:SetSurface(bg)
-            DS.setTextColor(b.caption,ink)
+        local tint=Motion.colors("control",function(bg,ink,arrow)
+            if bg then b:SetSurface(bg) end
+            if ink then DS.setTextColor(b.caption,ink) end
+            if arrow then b.arrow:SetColor(arrow) end
         end)
         function b:ApplyStyle(snap)
             local active=self._hovered or f.column==i
-            tint(snap or o.animate==false,active and "ghostHover" or "bgColHead",active and "textPrimary" or "textMuted")
+            local bg=self._hovered and f.column==i and "accentSoft" or active and "ghostHover" or "bgColHead"
+            tint(snap or o.animate==false,bg,
+                active and "textPrimary" or "textMuted",f.column==i and "accentBright" or "textMuted")
         end
-        b:ApplyStyle()
+        local function rotate(v)
+            b.progress=v
+            b.arrow:SetChevronProgress(v)
+        end
+        function b:UpdateSort(snap)
+            local active=f.column==i
+            self.arrow:SetAlpha(active and 1 or 0.28)
+            local goal=active and f.desc and 0 or 1
+            Motion.tween(self.arrow,"control",self.progress,goal,rotate,nil,snap or o.animate==false)
+            self:ApplyStyle(snap)
+        end
+        b:HookScript("OnHide",function() b:UpdateSort(true) end)
+        b:UpdateSort(true)
         f.headers[i]=b
     end
     function f:SetItems(items)

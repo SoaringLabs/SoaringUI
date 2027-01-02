@@ -22,7 +22,7 @@ function DS.createInput(parent, opts)
     local clear
     if opts.clearable then
         clear=DS.createButton(box,{
-            w=18,h=18,variant="ghost",icon="close",iconSize=9,iconOnly=true,
+            w=18,h=18,animate=opts.animate,variant="ghost",icon="close",iconSize=9,iconOnly=true,
             onEnter=function() box._clearHover=true; sync() end,
             onLeave=function() box._clearHover=false; sync() end,
             onClick=function()

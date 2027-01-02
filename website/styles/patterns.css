@@ -59,8 +59,7 @@
   font-size: var(--titleSize);
   line-height: 24px;
 }
-.pattern-window span, .pattern-subtitle { color: var(--textMuted); }
-.pattern-window .ui span { color: inherit; }
+.pattern-window span:not(.ui *), .pattern-subtitle { color: var(--textMuted); }
 .pattern-subtitle { margin: 6px 0; }
 .pattern-group {
   display: flex;

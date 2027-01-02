@@ -86,7 +86,7 @@
         "text": "accentBright"
       },
       "activeHover": {
-        "bg": "accentSoft",
+        "bg": "bgPrimaryHover",
         "border": "transparent",
         "text": "textPrimary"
       },
@@ -143,7 +143,7 @@
         "text": "textDisabled"
       },
       "hover": {
-        "bg": "accentSoft",
+        "bg": "bgPrimaryHover",
         "border": "borderFocus",
         "text": "textPrimary"
       }
@@ -224,9 +224,14 @@
         "text": "textMuted"
       },
       "hover": {
-        "bg": "transparent",
+        "bg": "ghostHover",
         "border": "transparent",
         "text": "textPrimary"
+      },
+      "activeHover": {
+        "bg": "accentTint",
+        "border": "transparent",
+        "text": "accentBright"
       }
     }
   },
@@ -294,6 +299,10 @@
     "bgInput": [
       "#12110f",
       1
+    ],
+    "bgPrimaryHover": [
+      "#c8a86b",
+      0.24
     ],
     "bgShadow": [
       "#080706",
@@ -537,12 +546,12 @@
     ]
   },
   "motion": {
-    "control": 0.08,
+    "control": 0.16,
     "menu": 0.14,
     "panel": 0.12,
     "refreshStop": 0.36,
     "refreshTurn": 1.1,
-    "row": 0.14,
+    "row": 0.16,
     "segment": 0.18,
     "tooltip": 0.09
   },
@@ -558,10 +567,11 @@
       "linear": "linear"
     },
     "durations": {
-      "press": 0.06,
+      "pressDown": 0.08,
+      "press": 0.14,
       "refreshPulse": 0.42,
       "switch": 0.16,
-      "check": 0.14,
+      "check": 0.16,
       "slider": 0.1,
       "dialog": 0.18,
       "drawer": 0.18,
@@ -586,33 +596,37 @@
       "checkPress": 0.94
     },
     "presets": {
+      "pressDown": {
+        "duration": "pressDown",
+        "ease": "quadratic"
+      },
       "control": {
         "duration": "control",
-        "ease": "standard"
+        "ease": "quadratic"
       },
       "press": {
         "duration": "press",
-        "ease": "press"
+        "ease": "quadratic"
       },
       "row": {
         "duration": "row",
-        "ease": "standard"
+        "ease": "quadratic"
       },
       "switch": {
         "duration": "switch",
-        "ease": "tactile"
+        "ease": "quadratic"
       },
       "check": {
         "duration": "check",
-        "ease": "tactile"
+        "ease": "quadratic"
       },
       "slider": {
         "duration": "slider",
-        "ease": "standard"
+        "ease": "quadratic"
       },
       "segment": {
         "duration": "segment",
-        "ease": "segment"
+        "ease": "quadratic"
       },
       "menu": {
         "duration": "menu",
@@ -630,33 +644,33 @@
       },
       "drawer": {
         "duration": "drawer",
-        "enterEase": "enter",
+        "enterEase": "quadratic",
         "exitEase": "exit"
       },
       "dialog": {
         "duration": "dialog",
-        "enterEase": "enter",
+        "enterEase": "quadratic",
         "exitEase": "exit",
         "offsetY": "dialogY",
         "scale": "dialog"
       },
       "tooltip": {
         "duration": "tooltip",
-        "enterEase": "enter",
+        "enterEase": "quadratic",
         "exitEase": "exit",
         "offsetY": "tooltipOffset",
         "scale": "tooltip"
       },
       "toast": {
         "duration": "toast",
-        "enterEase": "enter",
+        "enterEase": "quadratic",
         "exitEase": "exit",
         "offsetY": "toastY",
         "scale": "overlay"
       },
       "notice": {
         "duration": "notice",
-        "enterEase": "enter",
+        "enterEase": "quadratic",
         "exitEase": "exit",
         "offsetY": "noticeY",
         "scale": "overlay"

@@ -30,22 +30,24 @@ local function toggle(parent, o, createCheck)
     local function paintValue(v)
         progress=math.max(0,math.min(1,v))
         if switch then
-            mark:ClearAllPoints()
             mark:SetPoint("LEFT",2+16*v,0)
         else
             -- This frame owns the tween. Hiding it would prevent the next OnUpdate.
             mark:SetCheckProgress(progress)
         end
     end
-    local colors=Motion.colors(switch and "switch" or "check",function(bg,edge,text,thumb)
+    local colors=Motion.colors("control",function(bg,edge,text,thumb)
         rail:SetSurface(bg,edge)
-        DS.setTextColor(label,text)
-        if switch then mark:SetSurface(thumb) end
+        if text then DS.setTextColor(label,text) end
+        if switch and thumb then mark:SetSurface(thumb) end
     end)
     local function paint(snap)
-        colors(snap or o.animate==false,b.value and "segmentGold" or "bgInput",
-            b.value and "segmentRim" or b.hover and "borderFocus" or "borderControl",
-            b.hover and "textPrimary" or "textSecondary",b.value and "accentBright" or "textMuted")
+        local edge=b.value and (b.hover and "accent" or "segmentRim")
+            or (b.hover and "borderFocus" or "borderControl")
+        local thumb=b.value and (b.hover and "textPrimary" or "accentBright")
+            or (b.hover and "textSecondary" or "textMuted")
+        colors(snap or o.animate==false,b.value and "segmentGold" or b.hover and "bgControl" or "bgInput",
+            edge,b.hover and "textPrimary" or "textSecondary",switch and thumb or "transparent")
     end
     b.rail=rail
     b.mark=mark

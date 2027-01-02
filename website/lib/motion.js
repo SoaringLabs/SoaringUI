@@ -50,6 +50,7 @@ export const motionSpec = engine
  * Runs only while at least one transition is active; idles at 0% CPU otherwise.
  */
 const subscribers = new Set()
+const pending = []
 let rafId = 0
 let dispatching = false
 let lastTimestamp = 0
@@ -59,11 +60,12 @@ function tickFrame(now) {
   const dt = lastTimestamp ? Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000)) : 0
   lastTimestamp = now
   dispatching = true
-  const current = Array.from(subscribers)
-  for (let i = 0; i < current.length; i++) {
-    const fn = current[i]
+  for (const fn of subscribers) pending.push(fn)
+  for (let i = 0; i < pending.length; i++) {
+    const fn = pending[i]
     if (subscribers.has(fn)) fn(dt)
   }
+  pending.length = 0
   dispatching = false
   if (subscribers.size > 0) {
     rafId = requestAnimationFrame(tickFrame)
@@ -128,7 +130,9 @@ export function getPreset(name) {
 // CSS cubic-bezier maps elapsed time to x, not directly to the Bézier parameter.
 // Compile once per curve so the JS driver and CSS controls follow the same path.
 const curves = new Map()
+const quadratic = (t) => t * (2 - t)
 export function easingFor(css) {
+  if (css === easings.quadratic) return quadratic
   if (curves.has(css)) return curves.get(css)
   if (css === 'linear') return (t) => t
   const [x1, y1, x2, y2] = css.slice(13, -1).split(',').map(Number)
@@ -151,7 +155,7 @@ export function easingFor(css) {
 }
 
 export function usePresence(open, presetName = 'panel', opts = {}) {
-  const reduced = useReducedMotion()
+  const reduced = useReducedMotion() || opts.animate === false
   const preset = getPreset(presetName)
   const direction = opts.direction ?? 1 // 1: slide from -offsetY to 0; -1: slide from +offsetY to 0
   const axis = opts.axis ?? 'y'

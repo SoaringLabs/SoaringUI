@@ -19,7 +19,7 @@ def main():
 
         run(sys.executable, 'scripts/build.py')
         run('node', 'tests/integration/examples.cjs')
-        for name in ['api', 'run', 'motion', 'overlays', 'lists', 'patterns']:
+        for name in ['api', 'run', 'motion', 'interactions', 'overlays', 'lists', 'patterns']:
             run(lua, f'tests/lua/{name}.lua')
         for name in ['distribution', 'embed', 'selective', 'cli', 'hosts']:
             run(sys.executable, f'tests/integration/{name}.py')

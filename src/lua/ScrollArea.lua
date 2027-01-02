@@ -13,7 +13,7 @@ function DS.createScrollArea(parent, opts)
 
     local track = DS.createScrollbar(parent, {
         x=x+w+(opts.trackOffset or 2), y=y, h=h,
-        minThumb=28, step=opts.step or DS.size.rowHeight, snap=false,
+        minThumb=28, animate=opts.animate~=false, step=opts.step or DS.size.rowHeight, snap=false,
         onChange=function(value)
             view:SetVerticalScroll(value)
             if opts.onScroll then opts.onScroll(value) end

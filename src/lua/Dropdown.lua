@@ -6,10 +6,10 @@ function DS.createDropdown(parent,o)
     if custom then assert(type(o.menuHeight)=="number" and o.menuHeight>0,"Custom dropdown requires menuHeight") end
     local menuWidth=o.menuWidth or w
     local b,pop
-    b=DS.createSelectTrigger(parent,{x=o.x,y=o.y,w=w,h=h,placeholder=o.placeholder,colorMotion=o.animate~=false,
+    b=DS.createSelectTrigger(parent,{x=o.x,y=o.y,w=w,h=h,placeholder=o.placeholder,animate=o.animate,
         onClick=function() pop:SetOpen(not pop:IsOpen()) end})
     pop=DS.createPopover(b,{anchor=b,stack=o.stack,closeOnEscape=o.closeOnEscape,closeOnOutside=o.closeOnOutside,
-        w=menuWidth,h=custom and o.menuHeight or #items*26+8,trigger=b})
+        w=menuWidth,h=custom and o.menuHeight or #items*26+8,trigger=b,animate=o.animate})
     b.menu=pop
     b:HookScript("OnHide",function() pop:SetOpen(false,true) end)
     if custom then
@@ -25,9 +25,9 @@ function DS.createDropdown(parent,o)
     function b:GetValue() return self.index end
     function b:Select(index,silent)
         assert(index==nil or items[index],"Invalid dropdown index")
-        pop:SetOpen(false)
         self.index=index
         self:SetValue(items[index])
+        pop:SetOpen(false)
         for i,row in ipairs(rows) do
             row:SetState(i==index and "active" or "default",true)
             row.check:SetShown(i==index)
@@ -36,7 +36,7 @@ function DS.createDropdown(parent,o)
     end
     for i,label in ipairs(items) do
         rows[i]=DS.createButton(pop,{x=4,y=4+(i-1)*26,w=menuWidth-8,h=26,variant="menuItem",
-            label=label,align="LEFT",padLeft=8,padRight=25,colorMotion="row",onClick=function() b:Select(i) end})
+            label=label,align="LEFT",padLeft=8,padRight=25,colorMotion="row",animate=o.animate,onClick=function() b:Select(i) end})
         rows[i].check=DS.createIcon(rows[i],"check",{point="RIGHT",ox=-8,size=9,color="accentBright"})
     end
     pop.rows=rows

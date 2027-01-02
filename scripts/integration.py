@@ -16,7 +16,12 @@ from build import ROOT, VERSION, render
 from components import read_config, resolve, validate_config
 from soaringui import fingerprint, inspect_lock, load
 
-INPUTS = ('output/Data.lua', 'output/evidence.csv', 'data/t1-sets.lua')
+LOOTBOOK_DATA = {
+    'Data.lua': 'output/Data.lua', 'Sets.lua': 'data/t1-sets.lua',
+    'Crafting.lua': 'output/Crafting.lua', 'Reputation.lua': 'output/Reputation.lua',
+    'PvP.lua': 'output/PvP.lua',
+}
+INPUTS = (*LOOTBOOK_DATA.values(), 'output/evidence.csv')
 
 
 def host_options(parser):
@@ -181,7 +186,7 @@ def exercise(name, source, target, python, lua):
             package = check_package(archive, name, hashes, target/mode)
             run(lua, 'tests/run.lua', package, mode)
     else:
-        for filename, path in [('Data.lua', 'output/Data.lua'), ('Sets.lua', 'data/t1-sets.lua')]:
+        for filename, path in LOOTBOOK_DATA.items():
             hashes[filename] = sha256((target/path).read_bytes()).hexdigest()
         run(python, 'tools/test.py')
         check_package(target/'output/LootBook.zip', name, hashes, target/'release')

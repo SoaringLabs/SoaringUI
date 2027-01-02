@@ -113,7 +113,7 @@ export function Action({
 
   const map = theme.buttons[variant] || theme.buttons.secondary
   const base = map[state] || map.default
-  const over = state === 'disabled' ? base : map.hover || base
+  const over = state && state !== 'default' ? map[state + 'Hover'] || base : map.hover || base
   const style = { ...size({ w, h }) }
   for (const [k, v] of Object.entries({
     base: base.bg,
@@ -155,12 +155,14 @@ export function Action({
       aria-label={iconOnly ? label || icon : undefined}
       onClick={handleClick}
     >
-      {icon && (
-        <span className="ui-icon">
-          <Icon name={icon} angle={icon === 'refresh' ? angle : undefined} />
-        </span>
-      )}
-      {!iconOnly && <span className="ui-label">{label}</span>}
+      <span className="press-face">
+        {icon && (
+          <span className="ui-icon">
+            <Icon name={icon} angle={icon === 'refresh' ? angle : undefined} />
+          </span>
+        )}
+        {!iconOnly && <span className="ui-label">{label}</span>}
+      </span>
     </button>
   )
 }
@@ -175,6 +177,7 @@ export function Toggle({ id, o, onChange }) {
       <button
         type="button"
         className="toggle-chip"
+        data-animate={o.animate}
         role="checkbox"
         aria-checked={active}
         style={size(o)}
@@ -182,9 +185,11 @@ export function Toggle({ id, o, onChange }) {
         data-checked={active ? 'true' : 'false'}
         onClick={toggle}
       >
-        <span className="toggle-chip-label">{o.label}</span>
-        <span className="chip-box" aria-hidden="true">
-          <CheckGlyph size={9} checked={active} />
+        <span className="press-face">
+          <span className="toggle-chip-label">{o.label}</span>
+          <span className="chip-box" aria-hidden="true">
+            <CheckGlyph size={9} checked={active} />
+          </span>
         </span>
       </button>
     )
@@ -195,6 +200,7 @@ export function Toggle({ id, o, onChange }) {
       <button
         type="button"
         className="tick switch"
+        data-animate={o.animate}
         style={size(o)}
         role="switch"
         aria-checked={active}
@@ -213,6 +219,7 @@ export function Toggle({ id, o, onChange }) {
     <button
       type="button"
       className="tick checkbox"
+      data-animate={o.animate}
       style={size(o)}
       role="checkbox"
       aria-checked={active}
@@ -231,12 +238,13 @@ function Field({ id, o }) {
   const { notify } = useSession()
   const [val, setVal] = useState(o.value || '')
   const inputRef = useRef(null)
-  const clearPresence = usePresence(!!o.clearable && val.length > 0, 'control')
+  const clearPresence = usePresence(!!o.clearable && val.length > 0, 'control', { animate: o.animate })
 
   if (id === 'TextArea') {
     return (
       <textarea
         className="field field-area"
+        data-animate={o.animate}
         aria-label={o.placeholder || id}
         placeholder={o.placeholder}
         style={size(o)}
@@ -265,7 +273,7 @@ function Field({ id, o }) {
   }
 
   return (
-    <div className="search-field" style={size(o)}>
+    <div className="search-field" data-animate={o.animate} style={size(o)}>
       {o.icon && (
         <span className="search-icon" aria-hidden="true">
           {o.icon === 'search' ? <SearchGlyph size={11} /> : <Icon name={o.icon} side={11} />}
@@ -323,6 +331,7 @@ function SliderControl({ o }) {
   return (
     <div
       className="sui-slider"
+      data-animate={o.animate}
       data-dragging={dragging ? 'true' : 'false'}
       style={size({ w: o.w || 220, h: o.h || 24 })}
     >
@@ -378,6 +387,7 @@ function TabsControl({ o }) {
   return (
     <div
       className="tabs"
+      data-animate={o.animate}
       role="tablist"
       style={size({ w: totalW, h: o.h || 28 })}
       onKeyDown={onKeyDown}
@@ -401,7 +411,7 @@ function TabsControl({ o }) {
           aria-pressed={i === index}
           onClick={() => setIndex(i)}
         >
-          {label}
+          <span className="press-face">{label}</span>
         </button>
       ))}
     </div>
@@ -438,7 +448,7 @@ export function Dropdown({ o, context, onChange, triggerId, children }) {
   const [open, setOpen] = useState(false)
   const [focusIdx, setFocusIdx] = useState(-1)
   const trigger = useRef(null)
-  const presence = usePresence(open, 'menu', { direction: above ? -1 : 1 })
+  const presence = usePresence(open, 'menu', { direction: above ? -1 : 1, animate: o.animate })
 
   const closeMenu = useCallback((refocus = false) => {
     setOpen(false)
@@ -484,6 +494,7 @@ export function Dropdown({ o, context, onChange, triggerId, children }) {
   return (
     <div
       className="menu-host"
+      data-animate={o.animate}
       style={{ width: o.w || (context ? 176 : 180), maxWidth: '100%' }}
       onContextMenu={(e) => {
         if (!context) return
@@ -546,6 +557,7 @@ export function Dropdown({ o, context, onChange, triggerId, children }) {
               id={popupId + '-' + i}
               tabIndex={-1}
               role={context ? 'menuitem' : 'option'}
+              data-animate={o.colorMotion === false ? false : undefined}
               aria-selected={!context ? i === index : undefined}
               className={
                 'pop-item' +
@@ -796,6 +808,7 @@ function SidebarDemo({ o }) {
   return (
     <nav
       className="sidebar-nav"
+      data-animate={o.animate}
       aria-label="侧边导航"
       style={{ width: o.w || 152, maxWidth: '100%', '--sidebar-row': '30px' }}
     >
@@ -826,7 +839,7 @@ function ListViewDemo({ o }) {
   const { notify } = useSession()
   const [index, setIndex] = useState((o.value ?? 0) - 1)
   return (
-    <div className="list" role="listbox" style={size(o)}>
+    <div className="list" data-animate={o.animate} role="listbox" style={size(o)}>
       {o.items.map((label, i) => (
         <button
           key={label}
@@ -855,7 +868,7 @@ export function DataTable({ o }) {
       ? o.items
       : [...o.items].sort((a, b) => dir * (a[col] > b[col] ? 1 : a[col] === b[col] ? 0 : -1))
   return (
-    <div className="list data-table" style={size(o)}>
+    <div className="list data-table" data-animate={o.animate} style={size(o)}>
       <table>
         <thead>
           <tr>
@@ -1049,6 +1062,7 @@ export function Demo({ id, o }) {
         <button
           type="button"
           className="wow-emblem"
+          data-animate={o.animate}
           style={{
             width: side,
             height: side,
@@ -1058,7 +1072,9 @@ export function Demo({ id, o }) {
           aria-label={role}
           onClick={() => notify(role)}
         >
-          <RoleGlyph role={role} size={Math.round(side * 0.72)} />
+          <span className="press-face">
+            <RoleGlyph role={role} size={Math.round(side * 0.72)} />
+          </span>
         </button>
       )
     }
@@ -1069,12 +1085,15 @@ export function Demo({ id, o }) {
         <button
           type="button"
           className="wow-emblem"
+          data-animate={o.animate}
           style={{ width: side, height: side, '--emblem-tint': CLASS_COLORS[cls] || '#69ccf0' }}
           title={cls}
           aria-label={cls}
           onClick={() => notify(cls)}
         >
-          <ClassGlyph size={Math.round(side * 0.68)} />
+          <span className="press-face">
+            <ClassGlyph size={Math.round(side * 0.68)} />
+          </span>
         </button>
       )
     }
@@ -1085,12 +1104,15 @@ export function Demo({ id, o }) {
         <button
           type="button"
           className="wow-emblem wow-item"
+          data-animate={o.animate}
           style={{ width: side, height: side, '--emblem-tint': 'var(--accentBright)' }}
           title={name}
           aria-label={name}
           onClick={() => notify(name)}
         >
-          <ItemGlyph size={Math.round(side * 0.66)} />
+          <span className="press-face">
+            <ItemGlyph size={Math.round(side * 0.66)} />
+          </span>
         </button>
       )
     }
@@ -1121,11 +1143,14 @@ export function Demo({ id, o }) {
         <button
           type="button"
           className="minimap-btn"
+          data-animate={o.animate}
           aria-label="小地图按钮"
           title="SoaringUI"
           onClick={() => notify('已触发小地图入口')}
         >
-          <Icon name="usersThree" side={24} />
+          <span className="press-face">
+            <Icon name="usersThree" side={24} />
+          </span>
         </button>
       )
     default:
